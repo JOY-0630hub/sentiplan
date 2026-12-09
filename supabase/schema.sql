@@ -188,3 +188,12 @@ create policy "cheers read" on public.cheers
 drop policy if exists "cheers send" on public.cheers;
 create policy "cheers send" on public.cheers
   for insert to authenticated with check (from_id = auth.uid() and public.is_friend(to_id));
+
+-- 테이블 권한 (새 Supabase 프로젝트는 자동으로 주지 않아요. supabase/grants.sql 과 같은 내용)
+grant usage on schema public to authenticated;
+grant select on public.profiles to authenticated;
+grant update (nickname, xp, ai_enabled) on public.profiles to authenticated;
+grant select, insert, update, delete on public.checkins, public.tasks, public.quests to authenticated;
+grant select, delete on public.friendships to authenticated;
+grant select, insert, update, delete on public.shared_status to authenticated;
+grant select, insert on public.cheers to authenticated;
