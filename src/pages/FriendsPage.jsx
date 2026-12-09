@@ -88,7 +88,7 @@ export default function FriendsPage() {
       </section>
 
       {isDemo ? (
-        <section className="card"><p className="muted">데모 모드에서는 친구 기능이 꺼져 있어요. 로그인하면 친구와 마음 날씨를 나눌 수 있어요.</p></section>
+        <section className="card"><p className="muted">데모 모드에서는 친구 기능이 꺼져 있어요. 배포된 앱에서는 친구와 마음 날씨를 나눌 수 있어요.</p></section>
       ) : (
         <>
           <section className="card">

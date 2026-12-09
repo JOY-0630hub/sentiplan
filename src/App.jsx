@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase, isDemo } from './lib/supabase'
 import { db } from './lib/db'
 import { AppContext } from './AppContext'
-import AuthPage from './pages/AuthPage'
 import TodayPage from './pages/TodayPage'
 import DiaryPage from './pages/DiaryPage'
 import GrowthPage from './pages/GrowthPage'
@@ -22,11 +21,19 @@ export default function App() {
   const [profile, setProfile] = useState(null)
   const [tab, setTab] = useState('today')
   const [toast, setToast] = useState(null)
+  const [authError, setAuthError] = useState(null)
 
   useEffect(() => {
     if (isDemo) return
-    supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    // 회원가입·로그인 없이 시작: 세션이 없으면 이 기기용 익명 계정을 자동으로 만들어요.
+    // (Supabase > Authentication > Sign In / Providers 에서 Anonymous sign-ins 를 켜 두어야 해요)
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (data.session) return setSession(data.session)
+      const { data: anon, error } = await supabase.auth.signInAnonymously()
+      if (error) return setAuthError(error.message)
+      setSession(anon.session)
+    })
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => { if (s) setSession(s) })
     return () => data.subscription.unsubscribe()
   }, [])
 
@@ -66,8 +73,17 @@ export default function App() {
     [uid, session, profile, notify, award],
   )
 
-  if (session === undefined) return <div className="splash">센티플랜</div>
-  if (!session) return <AuthPage />
+  if (authError) {
+    return (
+      <div className="splash">
+        <div className="auth-hero">
+          <p>지금은 센티플랜을 열 수 없어요.</p>
+          <p className="small muted">잠시 뒤 다시 열어 주세요. ({authError})</p>
+        </div>
+      </div>
+    )
+  }
+  if (!session) return <div className="splash">센티플랜</div>
   if (!profile) return <div className="splash">불러오는 중…</div>
 
   const { Page } = TABS.find((t) => t.id === tab)

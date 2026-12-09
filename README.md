@@ -3,7 +3,7 @@
 내 마음과 컨디션에 맞춘 AI 플래너. 사업계획서의 MVP 범위(로드맵 2027: "AI 감정 분석·일기 기록, 일정/AP 추천·보상 기능")를 웹앱(PWA 형태)으로 구현했습니다.
 
 - 프론트엔드: React 19 + Vite 8 (Netlify 에 배포)
-- 백엔드: Supabase (회원가입/로그인, Postgres DB, 행 단위 보안 RLS)
+- 백엔드: Supabase (익명 로그인으로 가입 없이 시작, Postgres DB, 행 단위 보안 RLS)
 - 배포 방법: **[DEPLOY.md](DEPLOY.md)** 를 따라 하세요.
 
 ## 기능과 계획서 대응표
@@ -41,13 +41,13 @@ supabase/schema.sql     DB 테이블·보안 규칙(RLS)·친구 추가 함수
 netlify.toml            Netlify 빌드 설정 + SPA 새로고침 대응
 DESIGN.md               디자인 토큰·톤 (AI 코딩 도구에 같이 넘기면 좋음)
 src/
-  App.jsx               로그인 상태, 탭 이동, 경험치 지급, 토스트
+  App.jsx               익명 계정 자동 생성, 탭 이동, 경험치 지급, 토스트
   lib/condition.js      AP 계산, 일정 추천, 미션, 마음 날씨  ← 컨디션핏 AI
   lib/emotion.js        일기 감정 분석, 성찰 질문            ← 감정 다이어리 AI
   lib/growth.js         경험치·레벨·캐릭터 단계
   lib/device.js         기기 전용 저장소 (서버 전송 없음)
   lib/db.js             Supabase / 데모 모드 데이터 함수
-  pages/                오늘·다이어리·성장·친구·설정·로그인 화면
+  pages/                오늘·다이어리·성장·친구·설정 화면
 ```
 
 ## 다음 단계 제안

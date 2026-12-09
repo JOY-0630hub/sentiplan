@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { useApp } from '../AppContext'
 import { db } from '../lib/db'
 import { device } from '../lib/device'
-import { supabase, isDemo } from '../lib/supabase'
+import { isDemo } from '../lib/supabase'
 
 export default function SettingsPage() {
-  const { uid, session, profile, setProfile, notify } = useApp()
+  const { uid, profile, setProfile, notify } = useApp()
   const [nickname, setNickname] = useState(profile.nickname)
 
   async function update(patch) {
@@ -34,7 +34,6 @@ export default function SettingsPage() {
       <h1 className="page-title">설정</h1>
       <section className="card">
         <h2>프로필</h2>
-        {!isDemo && <p className="small muted">{session.user.email}</p>}
         <div className="row">
           <input value={nickname} maxLength={12} onChange={(e) => setNickname(e.target.value)} />
           <button className="btn" onClick={() => update({ nickname: nickname.trim() || '새싹' })}>저장</button>
@@ -56,13 +55,13 @@ export default function SettingsPage() {
           <li><strong>이 기기에만:</strong> 일기 본문, 성찰 답변, 심박수·설문 원본</li>
           <li><strong>서버에:</strong> 활동 포인트, 기분 단계, 일정, 퀘스트, 경험치, 공유한 마음 날씨</li>
         </ul>
+        {!isDemo && <p className="small muted">회원가입 없이 이 브라우저에 연결된 계정을 써요. 브라우저 기록을 지우거나 다른 기기에서 열면 새 계정으로 시작해요.</p>}
         <div className="row">
           <button className="btn" onClick={exportLocal}>기기 데이터 내보내기</button>
           <button className="btn danger" onClick={wipeLocal}>기기 데이터 지우기</button>
         </div>
       </section>
 
-      {!isDemo && <button className="btn ghost" onClick={() => supabase.auth.signOut()}>로그아웃</button>}
     </div>
   )
 }

@@ -32,13 +32,15 @@
 > 다른 사람의 일정·체크인은 절대 읽을 수 없고, 친구는 "마음 날씨"와 닉네임만 볼 수 있습니다.
 > 여러 번 실행해도 안전합니다.
 
-## 3단계. 로그인(Auth) 설정
+## 3단계. 익명 로그인 켜기 (회원가입 없이 시작)
 
-1. 왼쪽 **Authentication** → **Sign In / Providers** → **Email** 이 켜져 있는지 확인
-2. **Confirm email** (이메일 인증)
-   - 켜 둠(기본, 권장): 가입하면 인증 메일이 가고, 링크를 눌러야 로그인됩니다.
-   - 테스트 중에만 빠르게 하려면 꺼도 됩니다. (무료 플랜은 기본 메일 발송량이 시간당 몇 통으로 아주 적어서, 베타 테스트 인원이 많으면 끄거나 SMTP 를 연결하세요.)
-3. URL 설정은 Netlify 주소가 생긴 뒤 **6단계**에서 합니다.
+센티플랜은 회원가입·로그인 화면이 없어요. 앱을 처음 열면 그 브라우저용 익명 계정이 자동으로 만들어져요.
+
+1. 왼쪽 **Authentication** → **Sign In / Providers**
+2. **Allow anonymous sign-ins** 를 켜고 **Save**
+3. (선택) 남용이 걱정되면 같은 화면의 **Attack Protection** 에서 CAPTCHA 를 켤 수 있어요.
+
+브라우저 기록을 지우거나 다른 기기에서 열면 새 계정으로 시작해요.
 
 ## 4단계. API 키 복사하기
 
@@ -56,7 +58,7 @@ cp .env.example .env
 # .env 를 열어 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY 에 위 두 값을 넣기
 npm run dev
 ```
-브라우저에서 http://localhost:5173 → 회원가입 → 체크인까지 되면 Supabase 연결 성공입니다.
+브라우저에서 http://localhost:5173 → 체크인까지 되면 Supabase 연결 성공입니다.
 
 ## 5단계. GitHub 에 코드 올리기
 
@@ -108,7 +110,7 @@ git push -u origin main
 
 ## 8단계. 최종 확인 체크리스트
 
-- [ ] Netlify 주소에서 회원가입 → 인증 메일 링크 클릭 → 로그인 성공
+- [ ] Netlify 주소를 열면 로그인 화면 없이 바로 오늘 탭이 보임
 - [ ] 아침 체크인 → AP 숫자 표시, Supabase Table Editor 의 `checkins` 에 한 줄 생김
 - [ ] 일정 추가·완료 → `tasks` 테이블에 반영, 경험치 토스트 표시
 - [ ] 일기 저장 → Supabase 어느 테이블에도 일기 내용이 **없는 것** 확인 (기기에만 저장)
@@ -137,8 +139,8 @@ git push -u origin main
 | 인증 링크가 localhost 로 열림 | 7단계 Site URL 미설정 |
 | `permission denied for table ...` | 2단계 SQL 이 끝까지 실행 안 됨 → 다시 전체 Run |
 | `relation "public.profiles" does not exist` | 2단계 SQL 미실행 |
-| 친구 코드를 찾을 수 없음 | 코드는 대문자 8자리. 상대가 가입 후 로그인까지 했는지 확인 |
-| 가입했는데 "불러오는 중…" 에서 멈춤 | SQL 실행 **전에** 가입한 계정이라 프로필이 없음 → Authentication > Users 에서 그 계정 삭제 후 다시 가입 |
+| 친구 코드를 찾을 수 없음 | 코드는 대문자 8자리. 상대가 앱을 한 번 열었는지 확인 |
+| "지금은 센티플랜을 열 수 없어요" | 3단계의 Allow anonymous sign-ins 가 꺼져 있음 → 켜고 새로고침 |
 
 ## 비용
 - Supabase Free: DB 500MB, 월간 활성 사용자 5만 명까지 (MVP·베타에 충분). 단, 1주일 동안 접속이 없으면 프로젝트가 일시정지되니 대시보드에서 Restore 하면 됩니다.
