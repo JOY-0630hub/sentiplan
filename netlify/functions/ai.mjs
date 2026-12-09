@@ -8,7 +8,6 @@
 
 const MODELS = [
   process.env.GEMINI_MODEL,
-  'gemini-flash-latest',
   'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
   'gemini-2.5-flash',
@@ -37,8 +36,14 @@ async function verifyUser(req) {
 async function gemini(prompt) {
   const key = process.env.GEMINI_API_KEY
   let lastErr = 'no model'
+  // Netlify 함수는 10초 안에 끝나야 해요. 모델마다 남은 시간 안에서만 기다려요.
+  const deadline = Date.now() + 9000
   for (const model of MODELS) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    const left = deadline - Date.now()
+    if (left < 1500) { lastErr = `${lastErr} · 시간 초과`; break }
+    let r
+    try {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
@@ -46,7 +51,12 @@ async function gemini(prompt) {
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: { responseMimeType: 'application/json', temperature: 0.6, maxOutputTokens: 2048 },
       }),
+      signal: AbortSignal.timeout(left - 500),
     })
+    } catch {
+      lastErr = `${model}: timeout`
+      continue
+    }
     if (!r.ok) {
       lastErr = `${model}: ${r.status}`
       // 모델 이름이 없거나(404) 한도 초과(429)면 다음 모델로
