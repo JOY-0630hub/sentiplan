@@ -13,7 +13,7 @@ function must({ data, error }) {
 // ── Supabase 백엔드 ─────────────────────────────────────────
 const remote = {
   async getProfile(uid) {
-    return must(await supabase.from('profiles').select('*').eq('id', uid).single())
+    return must(await supabase.from('profiles').select('*').eq('id', uid).maybeSingle())
   },
   async updateProfile(uid, patch) {
     return must(await supabase.from('profiles').update(patch).eq('id', uid).select().single())

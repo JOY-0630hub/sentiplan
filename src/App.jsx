@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase, isDemo } from './lib/supabase'
 import { db } from './lib/db'
 import { AppContext } from './AppContext'
@@ -22,6 +22,7 @@ export default function App() {
   const [tab, setTab] = useState('today')
   const [toast, setToast] = useState(null)
   const [authError, setAuthError] = useState(null)
+  const resetTried = useRef(false)
 
   useEffect(() => {
     if (isDemo) return
@@ -41,7 +42,18 @@ export default function App() {
 
   useEffect(() => {
     if (!uid) { setProfile(null); return }
-    db.getProfile(uid).then(setProfile).catch((e) => notify(e.message))
+    db.getProfile(uid)
+      .then(async (p) => {
+        if (p) return setProfile(p)
+        // 프로필이 없는 예전 세션(예: 이메일 계정)이면 한 번만 새 익명 계정으로 다시 시작해요.
+        if (isDemo || resetTried.current) return setAuthError('프로필을 만들지 못했어요.')
+        resetTried.current = true
+        await supabase.auth.signOut()
+        const { data, error } = await supabase.auth.signInAnonymously()
+        if (error) return setAuthError(error.message)
+        setSession(data.session)
+      })
+      .catch((e) => setAuthError(e.message))
   }, [uid])
 
   // action: { label, run } 을 주면 토스트에 '되돌리기' 같은 버튼이 붙어요.
@@ -79,6 +91,12 @@ export default function App() {
         <div className="auth-hero">
           <p>지금은 센티플랜을 열 수 없어요.</p>
           <p className="small muted">잠시 뒤 다시 열어 주세요. ({authError})</p>
+          <div className="row" style={{ justifyContent: 'center' }}>
+            <button className="btn" onClick={() => window.location.reload()}>다시 시도</button>
+            {!isDemo && (
+              <button className="btn primary" onClick={async () => { await supabase.auth.signOut(); window.location.reload() }}>새로 시작하기</button>
+            )}
+          </div>
         </div>
       </div>
     )
