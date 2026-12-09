@@ -1,0 +1,58 @@
+// ─────────────────────────────────────────────────────────────
+// 온디바이스 저장소: 이 기기 브라우저 안에만 남는 민감 데이터
+//   - 일기 본문, 성찰 답변
+//   - 기상 심박수 원본, 감정 설문 원본
+// 서버(Supabase)로는 절대 전송하지 않습니다.
+// ─────────────────────────────────────────────────────────────
+const key = (uid, name) => `sentiplan:${uid}:${name}`
+
+function read(uid, name, fallback) {
+  try {
+    const raw = localStorage.getItem(key(uid, name))
+    return raw ? JSON.parse(raw) : fallback
+  } catch {
+    return fallback
+  }
+}
+function write(uid, name, value) {
+  localStorage.setItem(key(uid, name), JSON.stringify(value))
+}
+
+export const device = {
+  // 일기
+  listDiary: (uid) => read(uid, 'diary', []),
+  saveDiary(uid, entry) {
+    const list = read(uid, 'diary', [])
+    write(uid, 'diary', [entry, ...list.filter((e) => e.id !== entry.id)])
+  },
+  deleteDiary(uid, id) {
+    write(uid, 'diary', read(uid, 'diary', []).filter((e) => e.id !== id))
+  },
+
+  // 기상 심박수 기록 (기준선 계산용, 최근 30개)
+  listHeartRates: (uid) => read(uid, 'hr', []),
+  addHeartRate(uid, date, bpm) {
+    const list = read(uid, 'hr', []).filter((r) => r.date !== date)
+    write(uid, 'hr', [{ date, bpm }, ...list].slice(0, 30))
+  },
+
+  // 설문 원본
+  saveSurvey(uid, date, survey) {
+    const all = read(uid, 'survey', {})
+    all[date] = survey
+    write(uid, 'survey', all)
+  },
+
+  exportAll(uid) {
+    return {
+      diary: read(uid, 'diary', []),
+      heartRates: read(uid, 'hr', []),
+      surveys: read(uid, 'survey', {}),
+    }
+  },
+  wipe(uid) {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith(`sentiplan:${uid}:`))
+      .forEach((k) => localStorage.removeItem(k))
+  },
+}
