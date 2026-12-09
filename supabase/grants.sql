@@ -8,3 +8,4 @@ grant select, insert, update, delete on public.checkins, public.tasks, public.qu
 grant select, delete on public.friendships to authenticated;
 grant select, insert, update, delete on public.shared_status to authenticated;
 grant select, insert on public.cheers to authenticated;
+grant select, insert, update, delete on public.goals to authenticated;  -- v2 (goals.sql 실행 후)

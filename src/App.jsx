@@ -7,14 +7,16 @@ import DiaryPage from './pages/DiaryPage'
 import GrowthPage from './pages/GrowthPage'
 import FriendsPage from './pages/FriendsPage'
 import SettingsPage from './pages/SettingsPage'
+import GoalsPage, { GoalForm } from './pages/GoalsPage'
 
 const TABS = [
   { id: 'today', label: '오늘', icon: '🗓️', Page: TodayPage },
+  { id: 'goals', label: '목표', icon: '🎯', Page: GoalsPage },
   { id: 'diary', label: '다이어리', icon: '📔', Page: DiaryPage },
   { id: 'growth', label: '성장', icon: '🌱', Page: GrowthPage },
   { id: 'friends', label: '친구', icon: '🫶', Page: FriendsPage },
-  { id: 'settings', label: '설정', icon: '⚙️', Page: SettingsPage },
 ]
+const PAGES = { ...Object.fromEntries(TABS.map((t) => [t.id, t.Page])), settings: SettingsPage }
 
 export default function App() {
   const [session, setSession] = useState(isDemo ? { user: { id: 'demo', email: 'demo' } } : undefined)
@@ -22,6 +24,7 @@ export default function App() {
   const [tab, setTab] = useState('today')
   const [toast, setToast] = useState(null)
   const [authError, setAuthError] = useState(null)
+  const [onboarding, setOnboarding] = useState(false)
   const resetTried = useRef(false)
 
   useEffect(() => {
@@ -44,7 +47,13 @@ export default function App() {
     if (!uid) { setProfile(null); return }
     db.getProfile(uid)
       .then(async (p) => {
-        if (p) return setProfile(p)
+        if (p) {
+          // 처음 들어온 사람은 중장기 목표부터 세워요
+          if (!localStorage.getItem(`sentiplan:${uid}:onboarded`)) {
+            db.listGoals(uid).then((g) => { if (!g.length) setOnboarding(true) }).catch(() => {})
+          }
+          return setProfile(p)
+        }
         // 프로필이 없는 예전 세션(예: 이메일 계정)이면 한 번만 새 익명 계정으로 다시 시작해요.
         if (isDemo || resetTried.current) return setAuthError('프로필을 만들지 못했어요.')
         resetTried.current = true
@@ -104,14 +113,34 @@ export default function App() {
   if (!session) return <div className="splash">센티플랜</div>
   if (!profile) return <div className="splash">불러오는 중…</div>
 
-  const { Page } = TABS.find((t) => t.id === tab)
+  const Page = PAGES[tab]
+  const finishOnboarding = () => { localStorage.setItem(`sentiplan:${uid}:onboarded`, '1'); setOnboarding(false) }
+
+  if (onboarding) {
+    return (
+      <AppContext.Provider value={ctx}>
+        <div className="shell">
+          <header className="topbar"><span className="brand">Sentiplan<span className="spark">✦</span></span></header>
+          <main className="content stack">
+            <h1 className="page-title">먼저, 이루고 싶은 목표 하나</h1>
+            <p className="muted">3개월이나 6개월 뒤에 이루고 싶은 것을 적어 주세요. AI가 단계로 나누고, 매일 아침 컨디션에 맞춰 오늘 할 몫을 일정에 끼워 넣어 줘요.</p>
+            <GoalForm cancelLabel="나중에 할게요" onSaved={finishOnboarding} onCancel={finishOnboarding} />
+          </main>
+          {toast && <div className="toast" key={toast.id} role="status">{toast.text}</div>}
+        </div>
+      </AppContext.Provider>
+    )
+  }
 
   return (
     <AppContext.Provider value={ctx}>
       <div className="shell">
         <header className="topbar">
           <span className="brand">Sentiplan<span className="spark">✦</span></span>
-          {isDemo && <span className="pill pill-warn">데모 모드</span>}
+          <span className="row">
+            {isDemo && <span className="pill pill-warn">데모 모드</span>}
+            <button className={`icon-btn${tab === 'settings' ? ' on' : ''}`} aria-label="설정" onClick={() => setTab('settings')}>⚙️</button>
+          </span>
         </header>
         <main className="content">
           <Page />

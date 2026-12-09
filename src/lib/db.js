@@ -26,6 +26,30 @@ const remote = {
     return must(await supabase.from('checkins').upsert(row, { onConflict: 'user_id,date' }).select().single())
   },
 
+  async savePlan(uid, date, plan) {
+    return must(await supabase.from('checkins').update({ plan }).eq('date', date).select().single())
+  },
+
+  // 중장기 목표
+  async listGoals() {
+    return must(await supabase.from('goals').select('*').order('deadline'))
+  },
+  async addGoal(uid, g) {
+    return must(await supabase.from('goals').insert(g).select().single())
+  },
+  async updateGoal(uid, id, patch) {
+    return must(await supabase.from('goals').update(patch).eq('id', id).select().single())
+  },
+  async deleteGoal(uid, id) {
+    must(await supabase.from('goals').delete().eq('id', id))
+  },
+  // 최근 n일 동안 목표별로 끝낸 할 일 수
+  async goalActivity(uid, sinceDate) {
+    const rows = must(await supabase.from('tasks').select('goal_id')
+      .eq('done', true).not('goal_id', 'is', null).gte('due_date', sinceDate))
+    return rows.reduce((m, r) => ({ ...m, [r.goal_id]: (m[r.goal_id] ?? 0) + 1 }), {})
+  },
+
   // 오늘 일정 + 지난 날 못 끝낸 일정(자동으로 이어짐, 벌점 없음)
   async listTasks(uid, date) {
     return must(
@@ -119,6 +143,28 @@ const demo = {
     all[row.date] = row
     store.set('checkins', all)
     return row
+  },
+  async savePlan(uid, date, plan) {
+    const all = store.get('checkins', {})
+    all[date] = { ...all[date], plan }
+    store.set('checkins', all)
+    return all[date]
+  },
+  async listGoals() { return store.get('goals', []).sort((a, b) => a.deadline.localeCompare(b.deadline)) },
+  async addGoal(uid, g) {
+    const row = { id: uuid(), status: 'active', milestones: [], created_at: new Date().toISOString(), ...g }
+    store.set('goals', [...store.get('goals', []), row])
+    return row
+  },
+  async updateGoal(uid, id, patch) {
+    const list = store.get('goals', []).map((g) => (g.id === id ? { ...g, ...patch } : g))
+    store.set('goals', list)
+    return list.find((g) => g.id === id)
+  },
+  async deleteGoal(uid, id) { store.set('goals', store.get('goals', []).filter((g) => g.id !== id)) },
+  async goalActivity(uid, sinceDate) {
+    return store.get('tasks', []).filter((t) => t.done && t.goal_id && t.due_date >= sinceDate)
+      .reduce((m, r) => ({ ...m, [r.goal_id]: (m[r.goal_id] ?? 0) + 1 }), {})
   },
   async listTasks(uid, date) {
     return store.get('tasks', []).filter((t) => t.due_date === date || (t.due_date < date && !t.done))

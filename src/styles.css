@@ -215,3 +215,47 @@ details > summary { list-style: none; gap: 6px; }
 details > summary::-webkit-details-marker { display: none; }
 details > summary::after { content: '▾'; color: var(--muted); margin-left: auto; }
 details[open] > summary::after { content: '▴'; }
+
+/* ── v2: 목표 + AI 아침 계획 ───────────────────────────── */
+.icon-btn { background: none; border: 0; font-size: 1.2rem; min-width: 44px; min-height: 44px; border-radius: 12px; }
+.icon-btn.on, .icon-btn:hover { background: var(--tint); }
+.eyebrow { margin: 0; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.02em; color: var(--sky-ink); }
+
+.steps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0; counter-reset: s; }
+.steps li { flex: 1; counter-increment: s; font-size: 0.8rem; color: var(--muted); padding: 8px 6px; border-radius: 10px; background: var(--card); text-align: center; }
+.steps li::before { content: counter(s) ' '; font-weight: 700; }
+.steps li.on { background: var(--navy); color: #fff; font-weight: 700; }
+.steps li.past { color: var(--good-ink); }
+
+.plan-greeting { margin: 0; font-size: 1.05rem; font-weight: 600; color: var(--navy); }
+.plan-review h3.list-h { margin: 4px 0 0; }
+.plan-review input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(--navy); }
+.plan-loading { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.6; } }
+.goal-notes { list-style: none; padding: 10px 12px; margin: 0; background: var(--tint); border-radius: 12px; display: grid; gap: 4px; }
+
+.briefing { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 16px; display: grid; gap: 8px; }
+.briefing summary { list-style: none; cursor: pointer; display: grid; gap: 2px; }
+.briefing summary::-webkit-details-marker { display: none; }
+.briefing-text { color: var(--navy); }
+.briefing[open] { gap: 10px; }
+.now-why { margin: 0; opacity: 0.85; }
+
+.empty-goal { text-align: left; }
+.goal-title { margin: 0; font-size: 1.05rem; }
+.pace-good { background: #e3f1ea; color: var(--good-ink); }
+.pace-ok { background: var(--tint); color: var(--sky-ink); }
+.pace-warn { background: var(--cream); color: var(--accent-ink); }
+.goal-bar { position: relative; overflow: visible; }
+.goal-bar .time-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--navy); border-radius: 2px; }
+.ms-list { list-style: none; padding: 0; margin: 0; }
+.ms-list li { display: flex; align-items: center; gap: 10px; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+.ms-list li.done span.grow { text-decoration: line-through; color: var(--muted); }
+.ms-list li.late .num { color: var(--danger); }
+.check.on { background: var(--good); border-color: var(--good); }
+.check.on::before { content: '✓'; color: #fff; position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.85rem; }
+.ms-edit { padding-left: 20px; margin: 0; display: grid; gap: 8px; }
+.ms-edit li { display: flex; gap: 6px; align-items: center; }
+.ms-edit li input:first-child { flex: 1; min-width: 0; }
+.ms-edit li input[type=date] { width: 9.5em; }
+.ai-feedback { margin: 0; padding: 10px 12px; border-left: 3px solid var(--sky); background: var(--tint); border-radius: 0 10px 10px 0; }

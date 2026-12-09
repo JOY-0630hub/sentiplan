@@ -43,6 +43,14 @@ export const device = {
     write(uid, 'survey', all)
   },
 
+  // 저녁 회고가 남긴 '내일 아침 메모' (일기 원문 아님)
+  saveHint(uid, date, hint) {
+    const all = read(uid, 'hints', {})
+    all[date] = hint
+    write(uid, 'hints', all)
+  },
+  getHint: (uid, date) => read(uid, 'hints', {})[date] ?? null,
+
   exportAll(uid) {
     return {
       diary: read(uid, 'diary', []),

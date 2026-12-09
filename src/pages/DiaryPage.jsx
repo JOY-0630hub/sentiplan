@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useApp } from '../AppContext'
 import { device } from '../lib/device'
-import { analyzeDiary } from '../lib/emotion'
+import { reflectDiary } from '../lib/ai'
+import { db } from '../lib/db'
 import { today, prettyDate } from '../lib/date'
 import { XP } from '../lib/growth'
 
@@ -15,7 +16,7 @@ export default function DiaryPage() {
         <button className={mode === 'purify' ? 'on' : ''} onClick={() => setMode('purify')}>감정 정화</button>
       </div>
       {mode === 'write' ? <Write /> : <Purify />}
-      <p className="fineprint">🔒 일기는 이 기기 안에서만 저장·분석돼요. 서버로 보내지 않아요.</p>
+      <p className="fineprint">🔒 일기는 이 기기에만 저장돼요. AI 회고를 누를 때만 분석을 위해 잠깐 보내요.</p>
     </div>
   )
 }
@@ -24,12 +25,21 @@ function Write() {
   const { uid, profile, award } = useApp()
   const [text, setText] = useState('')
   const [result, setResult] = useState(null)
+  const [busy, setBusy] = useState(false)
   const [answers, setAnswers] = useState({})
   const [entries, setEntries] = useState(() => device.listDiary(uid))
+  const [ctx, setCtx] = useState({ ap: null, done: [] })
 
-  function analyze() {
+  useEffect(() => {
+    const d = today()
+    Promise.all([db.getCheckin(uid, d).catch(() => null), db.listTasks(uid, d).catch(() => [])])
+      .then(([c, t]) => setCtx({ ap: c?.ap ?? null, done: t.filter((x) => x.done).map((x) => x.title) }))
+  }, [uid])
+
+  async function analyze(useAI) {
     if (!text.trim()) return
-    setResult(analyzeDiary(text))
+    setBusy(true)
+    try { setResult(await reflectDiary({ text, ...ctx }, useAI)) } finally { setBusy(false) }
   }
   async function save() {
     const entry = {
@@ -37,10 +47,13 @@ function Write() {
       date: today(),
       text,
       emotions: result?.emotions ?? [],
+      summary: result?.summary ?? '',
+      feedback: result?.feedback ?? '',
       reflections: (result?.questions ?? []).map((q, i) => ({ q, a: answers[i] ?? '' })).filter((r) => r.a),
       createdAt: new Date().toISOString(),
     }
     device.saveDiary(uid, entry)
+    if (result?.tomorrow_hint) device.saveHint(uid, today(), result.tomorrow_hint)
     setEntries(device.listDiary(uid))
     setText('')
     setResult(null)
@@ -59,25 +72,38 @@ function Write() {
         <textarea id="diary-text" rows={6} value={text} onChange={(e) => { setText(e.target.value); setResult(null) }}
           placeholder="오늘 있었던 일, 느낀 감정을 편하게 적어 보세요." />
         {!result ? (
-          <button className="btn primary" onClick={analyze} disabled={!text.trim()}>
-            {profile.ai_enabled ? '감정 살펴보기' : '저장 준비'}
-          </button>
+          <div className="stack">
+            {profile.ai_enabled ? (
+              <>
+                <button className="btn primary" onClick={() => analyze(true)} disabled={!text.trim() || busy}>
+                  {busy ? 'AI가 읽는 중…' : 'AI 회고 받기'}
+                </button>
+                <button className="btn" onClick={() => analyze(false)} disabled={!text.trim() || busy}>기기 안에서만 살펴보기</button>
+                <p className="fineprint">AI 회고를 누르면 이 일기 내용이 Google Gemini로 보내져 분석돼요. 무료 등급이라 Google이 서비스 개선에 쓸 수 있어요. 원치 않으면 '기기 안에서만'을 눌러 주세요.</p>
+              </>
+            ) : (
+              <button className="btn primary" onClick={() => analyze(false)} disabled={!text.trim()}>저장 준비</button>
+            )}
+          </div>
         ) : (
           <div className="stack">
             {profile.ai_enabled && (
               <>
                 <div className="chips">
                   {result.emotions.length
-                    ? result.emotions.map((e) => <span key={e.key} className="chip">{e.emoji} {e.label}</span>)
+                    ? result.emotions.map((e) => <span key={e.key} className="chip">{e.emoji} {e.label}{e.intensity ? ` ${'•'.repeat(Math.min(5, e.intensity))}` : ''}</span>)
                     : <span className="chip">🙂 잔잔한 하루</span>}
-                  <span className="chip muted">톤: {result.tone}</span>
+                  {result.tone && <span className="chip muted">톤: {result.tone}</span>}
                 </div>
+                {result.summary && <p className="small muted">{result.summary}</p>}
+                {result.feedback && <p className="ai-feedback">{result.feedback}</p>}
                 <p className="muted small">정답은 없어요. 떠오르는 대로 답해 보세요.</p>
                 {result.questions.map((q, i) => (
                   <label key={q} className="reflect">💭 {q}
                     <textarea rows={2} value={answers[i] ?? ''} onChange={(e) => setAnswers({ ...answers, [i]: e.target.value })} />
                   </label>
                 ))}
+                {result.tomorrow_hint && <p className="hint small">내일 아침 계획에 반영할게요 · {result.tomorrow_hint}</p>}
               </>
             )}
             <button className="btn primary" onClick={save}>기기에 저장하기</button>
@@ -92,6 +118,7 @@ function Write() {
               <span>{e.emotions.map((x) => x.emoji).join(' ')}</span>
             </header>
             <p className="pre">{e.text}</p>
+            {e.feedback && <p className="small ai-feedback">{e.feedback}</p>}
             {e.reflections.map((r) => (
               <p key={r.q} className="small"><span className="muted">💭 {r.q}</span><br />{r.a}</p>
             ))}
