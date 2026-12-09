@@ -3,6 +3,7 @@ import { useApp } from '../AppContext'
 import { db } from '../lib/db'
 import { device } from '../lib/device'
 import { isDemo } from '../lib/supabase'
+import { LevelPicker } from './GrowthPage'
 
 export default function SettingsPage() {
   const { uid, profile, setProfile, notify } = useApp()
@@ -41,18 +42,15 @@ export default function SettingsPage() {
       </section>
 
       <section className="card">
-        <h2>AI 도움 정도</h2>
-        <label className="toggle">
-          <input type="checkbox" checked={!profile.ai_enabled} onChange={(e) => update({ ai_enabled: !e.target.checked })} />
-          자기주도 모드 (AI 추천·질문 끄기)
-        </label>
-        <p className="small muted">AI 에 너무 기대지 않도록, 원할 때는 추천 없이 스스로 계획할 수 있어요.</p>
+        <h2>AI 도움 단계</h2>
+        <p className="small muted">AI에 기대는 만큼 내 판단력은 덜 자라요. 익숙해지면 단계를 올려 AI 도움을 줄여 보세요.</p>
+        <LevelPicker />
       </section>
 
       <section className="card">
         <h2>내 데이터</h2>
         <ul className="small">
-          <li><strong>이 기기에만:</strong> 일기 본문, 성찰 답변, 심박수·설문 원본</li>
+          <li><strong>이 기기에만:</strong> 일기 본문, 성찰 답변, 주간 회고, 심박수·설문 원본</li>
           <li><strong>서버에:</strong> 활동 포인트, 기분 단계, 일정, 퀘스트, 경험치, 공유한 마음 날씨</li>
         </ul>
         {!isDemo && <p className="small muted">회원가입 없이 이 브라우저에 연결된 계정을 써요. 브라우저 기록을 지우거나 다른 기기에서 열면 새 계정으로 시작해요.</p>}

@@ -5,7 +5,9 @@ import { device } from '../lib/device'
 import { today, prettyDate } from '../lib/date'
 import { SURVEY, baselineHR, computeAP, apLevel, DIFFICULTY, planTasks, missionsFor, weatherFromMood } from '../lib/condition'
 import { makeDailyPlan } from '../lib/ai'
+import { aiLevel, LEVELS, selfCheckQuestions, costOf, weekStart } from '../lib/autonomy'
 import { XP } from '../lib/growth'
+import { goalPace, PACE_LABEL } from '../lib/goals'
 
 export default function TodayPage() {
   const { uid, profile, notify, award, setTab } = useApp()
@@ -24,7 +26,7 @@ export default function TodayPage() {
   }, [uid, date, notify])
 
   if (checkin === undefined) return <p className="muted">불러오는 중…</p>
-  const aiOn = profile.ai_enabled
+  const level = aiLevel(profile)
   const activeGoals = goals.filter((g) => g.status === 'active')
 
   // ① 일정 정리 → ② 컨디션 체크
@@ -60,29 +62,32 @@ export default function TodayPage() {
     )
   }
 
-  // ③ AI 가 오늘 계획을 제안 → 확인
-  if (aiOn && (!checkin.plan || replan)) {
+  // ③ 오늘 계획: 1단계는 AI 가 제안, 2~4단계는 내가 먼저 짜요
+  if (!checkin.plan || replan) {
+    const onApplied = (plan, newRows, postponedIds = []) => {
+      setCheckin({ ...checkin, plan })
+      setTasks((list) => [...list.filter((t) => !postponedIds.includes(t.id)), ...newRows])
+      setReplan(false)
+    }
     return (
       <div className="stack">
         <h1 className="page-title">{prettyDate(date)}</h1>
-        <Steps current={2} />
-        <PlanReview date={date} checkin={checkin} tasks={tasks} goals={goals}
-          onApplied={(plan, newRows, postponedIds) => {
-            setCheckin({ ...checkin, plan })
-            setTasks((list) => [...list.filter((t) => !postponedIds.includes(t.id)), ...newRows])
-            setReplan(false)
-          }}
-          onSkip={checkin.plan ? () => setReplan(false) : null} />
+        <Steps current={2} label={level === 1 ? 'AI 오늘 계획' : '내 오늘 계획'} />
+        {level === 1
+          ? <PlanReview date={date} checkin={checkin} tasks={tasks} goals={goals} onApplied={onApplied}
+              onSkip={checkin.plan ? () => setReplan(false) : null} />
+          : <SelfPlan level={level} date={date} checkin={checkin} tasks={tasks} setTasks={setTasks} goals={goals} onApplied={onApplied}
+              onSkip={checkin.plan ? () => setReplan(false) : null} />}
       </div>
     )
   }
 
-  return <TodayPlan date={date} checkin={checkin} tasks={tasks} setTasks={setTasks} goals={goals} aiOn={aiOn}
+  return <TodayPlan date={date} checkin={checkin} tasks={tasks} setTasks={setTasks} goals={goals}
     onRedo={() => setRedo(true)} onReplan={() => setReplan(true)} />
 }
 
-function Steps({ current }) {
-  const names = ['일정 정리', '컨디션 체크', 'AI 오늘 계획']
+function Steps({ current, label = '오늘 계획' }) {
+  const names = ['일정 정리', '컨디션 체크', label]
   return (
     <ol className="steps" aria-label="아침 루틴">
       {names.map((n, i) => <li key={n} className={i === current ? 'on' : i < current ? 'past' : ''} aria-current={i === current ? 'step' : undefined}>{n}</li>)}
@@ -126,7 +131,13 @@ function PlanReview({ date, checkin, tasks, goals, onApplied, onSkip }) {
         await db.updateTask(uid, x.task_id, { due_date: today(1) })
         postponedIds.push(x.task_id)
       }
-      const saved = { ...plan, new_tasks: chosen, order: [...plan.today.map((x) => x.task_id), ...newRows.map((r) => r.id)], applied_at: new Date().toISOString() }
+      const order = [...plan.today.map((x) => x.task_id), ...newRows.map((r) => r.id)]
+      const saved = {
+        ...plan, new_tasks: chosen, order, author: 'ai', level: 1,
+        overrides: plan.new_tasks.length - chosen.length, ai_accepted: chosen.length + plan.today.length,
+        planned_ap: costOf([...plan.today.map((x) => byId[x.task_id]).filter(Boolean), ...newRows]),
+        applied_at: new Date().toISOString(),
+      }
       await db.savePlan(uid, date, saved)
       notify('오늘 계획을 세웠어요')
       onApplied(saved, newRows, postponedIds)
@@ -197,6 +208,150 @@ function PlanReview({ date, checkin, tasks, goals, onApplied, onSkip }) {
         <button className="btn" onClick={() => setNonce(nonce + 1)} disabled={busy}>다시 짜기</button>
         {onSkip && <button className="btn" onClick={onSkip} disabled={busy}>취소</button>}
         <button className="btn primary grow" onClick={apply} disabled={busy}>{busy ? '저장 중…' : '이 계획으로 시작'}</button>
+      </div>
+    </section>
+  )
+}
+
+// 2~4단계: 내가 먼저 짜는 오늘 계획
+function SelfPlan({ level, date, checkin, tasks, setTasks, goals, onApplied, onSkip }) {
+  const { uid, notify, award } = useApp()
+  const open = tasks.filter((t) => !t.done)
+  const active = goals.filter((g) => g.status === 'active')
+  const [unpicked, setUnpicked] = useState(() => new Set())
+  const [goalPlans, setGoalPlans] = useState(() => Object.fromEntries(active.map((g) => [g.id, { title: '', difficulty: 1 }])))
+  const [feedback, setFeedback] = useState(null) // 2단계: AI 와 다른 점
+  const [questions, setQuestions] = useState(null) // 3단계: 점검 질문
+  const [accepted, setAccepted] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const hint = device.getHint(uid, today(-1))
+  const weeklyFocus = device.listReviews(uid).find((r) => r.week >= weekStart(today(-7)))?.next ?? null
+
+  const picked = open.filter((t) => !unpicked.has(t.id))
+  const gp = Object.entries(goalPlans).filter(([, v]) => v.title.trim()).map(([goal_id, v]) => ({ goal_id, ...v, title: v.title.trim() }))
+  const planned = costOf(picked) + gp.reduce((s, g) => s + DIFFICULTY[g.difficulty].cost, 0)
+  const over = planned > checkin.ap
+  const toggle = (id) => setUnpicked((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
+  const setGP = (id, patch) => setGoalPlans((m) => ({ ...m, [id]: { ...m[id], ...patch } }))
+
+  async function askAI() {
+    setBusy(true)
+    try {
+      const activity = await db.goalActivity(uid, today(-14)).catch(() => ({}))
+      const p = await makeDailyPlan({ date, checkin, tasks, goals, activity, yesterdayHint: hint }, true)
+      const byId = Object.fromEntries(open.map((t) => [t.id, t]))
+      const diffs = []
+      p.postpone.filter((x) => !unpicked.has(x.task_id)).forEach((x) => diffs.push({ kind: 'drop', id: x.task_id, text: `'${byId[x.task_id]?.title}'은(는) 내일로 미루면 어때요?`, reason: x.reason }))
+      p.today.filter((x) => unpicked.has(x.task_id)).forEach((x) => diffs.push({ kind: 'add', id: x.task_id, text: `'${byId[x.task_id]?.title}'은(는) 오늘 하면 어때요?`, reason: x.reason }))
+      p.new_tasks.filter((x) => x.goal_id && !goalPlans[x.goal_id]?.title.trim()).forEach((x) => diffs.push({ kind: 'goal', goal_id: x.goal_id, task: x, text: `목표 작업으로 '${x.title}'은(는) 어때요?`, reason: x.reason }))
+      setFeedback({ source: p.source, diffs })
+    } finally { setBusy(false) }
+  }
+  function acceptDiff(d, i) {
+    if (d.kind === 'drop') toggle(d.id)
+    if (d.kind === 'add') toggle(d.id)
+    if (d.kind === 'goal') setGP(d.goal_id, { title: d.task.title, difficulty: d.task.difficulty })
+    setAccepted((n) => n + 1)
+    setFeedback((f) => ({ ...f, diffs: f.diffs.map((x, j) => (j === i ? { ...x, done: true } : x)) }))
+  }
+  function check() {
+    setQuestions(selfCheckQuestions({ date, ap: checkin.ap, picked, open, goals, goalPlans: gp, hint, weeklyFocus }))
+  }
+
+  async function confirm() {
+    setBusy(true)
+    try {
+      const newRows = []
+      for (const g of gp) newRows.push(await db.addTask(uid, { title: g.title.slice(0, 120), difficulty: g.difficulty, due_date: date, goal_id: g.goal_id }))
+      const plan = {
+        source: 'self', author: 'self', level,
+        order: [...picked.map((t) => t.id), ...newRows.map((r) => r.id)],
+        planned_ap: planned, ai_accepted: accepted,
+        overrides: feedback ? feedback.diffs.filter((d) => !d.done).length : 0,
+        questions: questions ?? [], greeting: '', goal_notes: [], tip: '', today: [],
+        applied_at: new Date().toISOString(),
+      }
+      await db.savePlan(uid, date, plan)
+      onApplied(plan, newRows)
+      await award(XP.selfPlan, '스스로 짠 오늘 계획')
+    } catch (err) { notify(err.message) } finally { setBusy(false) }
+  }
+
+  return (
+    <section className="card stack self-plan">
+      <p className="eyebrow">AI 도움 {level}단계 · {LEVELS[level].name}</p>
+      <h2>오늘 계획을 직접 짜 볼까요?</h2>
+      <div className="budget">
+        <div className="bar"><span style={{ width: `${Math.min(100, (planned / Math.max(1, checkin.ap)) * 100)}%`, background: over ? 'var(--danger)' : undefined }} /></div>
+        <p className="small muted num">계획 {planned} / 오늘 컨디션 {checkin.ap} AP{over ? ' · 조금 많아요' : ''}</p>
+      </div>
+      {(hint || weeklyFocus) && (
+        <ul className="goal-notes small">
+          {weeklyFocus && <li>이번 주 한 가지 · {weeklyFocus}</li>}
+          {hint && <li>어젯밤 메모 · {hint}</li>}
+        </ul>
+      )}
+
+      <h3 className="list-h">오늘 할 일 고르기</h3>
+      <ul className="line-list">
+        {open.map((t) => (
+          <li key={t.id} className={unpicked.has(t.id) ? 'soft' : ''}>
+            <input type="checkbox" checked={!unpicked.has(t.id)} onChange={() => toggle(t.id)} aria-label={`${t.title} 오늘 하기`} />
+            <span className="grow">{t.title}{t.due_date < date && <span className="small muted"> · 이어진 일</span>}</span>
+            <span className={`cost diff d${t.difficulty} num`}>{DIFFICULTY[t.difficulty].cost}</span>
+          </li>
+        ))}
+        {!open.length && <li className="muted small">오늘 적어 둔 일이 없어요.</li>}
+      </ul>
+      <AddTask setTasks={setTasks} goals={active} />
+
+      {!!active.length && (
+        <>
+          <h3 className="list-h">목표를 위해 오늘 할 한 걸음</h3>
+          {active.map((g) => {
+            const p = goalPace(g, date)
+            return (
+              <div key={g.id} className="goal-step">
+                <p className="small"><strong>{g.title}</strong> · <span className={`pace-${PACE_LABEL[p.status].cls} pill`}>{PACE_LABEL[p.status].label}</span> · D-{p.daysLeft}{p.next && ` · 다음 단계: ${p.next.title}`}</p>
+                <div className="row">
+                  <input className="grow" value={goalPlans[g.id]?.title ?? ''} maxLength={80} aria-label={`${g.title} 오늘 할 일`}
+                    placeholder={g.routine?.title ? `예: ${g.routine.title}` : '오늘은 쉬어도 괜찮아요'} onChange={(e) => setGP(g.id, { title: e.target.value })} />
+                  <select value={goalPlans[g.id]?.difficulty ?? 1} onChange={(e) => setGP(g.id, { difficulty: Number(e.target.value) })} aria-label="난이도">
+                    {Object.entries(DIFFICULTY).map(([k, d]) => <option key={k} value={k}>{d.label}</option>)}
+                  </select>
+                </div>
+              </div>
+            )
+          })}
+        </>
+      )}
+
+      {level === 2 && !feedback && <button className="btn" onClick={askAI} disabled={busy}>{busy ? 'AI가 살펴보는 중…' : '다 짰어요, AI 의견 보기'}</button>}
+      {feedback && (
+        <div className="ai-diff stack">
+          <p className="eyebrow">{feedback.source === 'ai' ? 'AI와 다른 점' : '규칙으로 본 다른 점 (AI 연결 안 됨)'}</p>
+          {!feedback.diffs.length && <p className="small">AI도 같은 생각이에요. 잘 짰어요.</p>}
+          {feedback.diffs.map((d, i) => (
+            <div key={i} className={`diff-item${d.done ? ' done' : ''}`}>
+              <p className="small">{d.text}<br /><span className="muted">{d.reason}</span></p>
+              {!d.done && <button className="btn small" onClick={() => acceptDiff(d, i)}>받아들이기</button>}
+            </div>
+          ))}
+          <p className="fineprint">받아들이지 않아도 괜찮아요. 내 판단대로 간 것도 성장 기록에 남아요.</p>
+        </div>
+      )}
+
+      {level === 3 && !questions && <button className="btn" onClick={check}>다 짰어요, 점검 질문 보기</button>}
+      {questions && (
+        <div className="ai-diff stack">
+          <p className="eyebrow">스스로 점검</p>
+          {questions.length ? questions.map((q) => <p key={q} className="small">💭 {q}</p>) : <p className="small">걸리는 점이 없어요. 그대로 가도 좋아요.</p>}
+        </div>
+      )}
+
+      <div className="row">
+        {onSkip && <button className="btn" onClick={onSkip} disabled={busy}>취소</button>}
+        <button className="btn primary grow" onClick={confirm} disabled={busy || (!picked.length && !gp.length)}>이 계획으로 시작</button>
       </div>
     </section>
   )
@@ -340,9 +495,10 @@ function AddTask({ setTasks, goals = [] }) {
 
 // 오늘 화면 (시안 D: '지금 한 가지' + 에너지 배터리) + AI 아침 브리핑
 //   AI 계획이 있으면 그 순서를, 없으면(자기주도 모드) 난이도 규칙을 따라요.
-function TodayPlan({ date, checkin, tasks, setTasks, goals, aiOn, onRedo, onReplan }) {
+function TodayPlan({ date, checkin, tasks, setTasks, goals, onRedo, onReplan }) {
   const lvl = apLevel(checkin.ap)
-  const ai = aiOn ? checkin.plan : null
+  const ai = checkin.plan ?? null
+  const isSelf = ai?.author === 'self'
   const { complete, postpone } = useTaskActions(setTasks)
   const open = tasks.filter((t) => !t.done)
   const done = tasks.filter((t) => t.done)
@@ -388,7 +544,13 @@ function TodayPlan({ date, checkin, tasks, setTasks, goals, aiOn, onRedo, onRepl
         </div>
       </section>
 
-      {ai && (
+      {ai && isSelf && (
+        <div className="row between briefing-self">
+          <span className="small muted">내가 짠 계획 · {ai.planned_ap ?? usedIn} AP</span>
+          <button className="link-btn" onClick={onReplan}>계획 다시 짜기</button>
+        </div>
+      )}
+      {ai && !isSelf && (
         <details className="briefing">
           <summary>
             <span className="eyebrow">{ai.source === 'ai' ? 'AI 브리핑' : '오늘 브리핑'}</span>
@@ -406,7 +568,7 @@ function TodayPlan({ date, checkin, tasks, setTasks, goals, aiOn, onRedo, onRepl
 
       {now ? (
         <section className="now-card">
-          <p className="now-eyebrow">{aiOn ? '지금 하면 좋은 일' : '다음 할 일'}</p>
+          <p className="now-eyebrow">{isSelf ? '내가 정한 다음 일' : '지금 하면 좋은 일'}</p>
           <p className="now-title">{now.title}</p>
           <p className="small now-meta">
             <span className={`diff d${now.difficulty}`}>{DIFFICULTY[now.difficulty].label}</span> · 배터리 {DIFFICULTY[now.difficulty].cost} AP
@@ -414,7 +576,7 @@ function TodayPlan({ date, checkin, tasks, setTasks, goals, aiOn, onRedo, onRepl
             {now.goal_id && goalName[now.goal_id] && ` · 🎯 ${goalName[now.goal_id]}`}
             {now.due_date < date && ' · 이어서 하는 일'}
           </p>
-          {aiOn && <p className="small now-why">{why(now) ?? lvl.message}</p>}
+          {!isSelf && <p className="small now-why">{why(now) ?? lvl.message}</p>}
           <div className="row">
             <button className="btn primary grow" onClick={() => complete(now)}>다 했어요</button>
             <button className="btn" onClick={() => postpone(now)}>내일로</button>
@@ -427,7 +589,7 @@ function TodayPlan({ date, checkin, tasks, setTasks, goals, aiOn, onRedo, onRepl
         </section>
       )}
 
-      {aiOn && !ai?.tip && <p className="mission">오늘의 작은 미션 · {missionsFor(checkin.ap, checkin.date)[0]}</p>}
+      {!isSelf && !ai?.tip && <p className="mission">오늘의 작은 미션 · {missionsFor(checkin.ap, checkin.date)[0]}</p>}
 
       <section>
         {!!nextList.length && (

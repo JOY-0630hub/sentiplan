@@ -5,6 +5,9 @@ import { reflectDiary } from '../lib/ai'
 import { db } from '../lib/db'
 import { today, prettyDate } from '../lib/date'
 import { XP } from '../lib/growth'
+import { aiLevel } from '../lib/autonomy'
+
+const FEELINGS = ['기쁨', '뿌듯', '설렘', '감사', '평온', '지침', '불안', '답답', '슬픔', '외로움', '화남', '자책']
 
 export default function DiaryPage() {
   const [mode, setMode] = useState('write')
@@ -29,6 +32,11 @@ function Write() {
   const [answers, setAnswers] = useState({})
   const [entries, setEntries] = useState(() => device.listDiary(uid))
   const [ctx, setCtx] = useState({ ap: null, done: [] })
+  const [mine, setMine] = useState([]) // 내가 먼저 붙인 감정 이름
+  const [custom, setCustom] = useState('')
+  const [note, setNote] = useState('') // 오늘의 나에게 한 마디
+  const level = aiLevel(profile)
+  const toggleFeel = (f) => setMine((m) => (m.includes(f) ? m.filter((x) => x !== f) : [...m, f]))
 
   useEffect(() => {
     const d = today()
@@ -47,6 +55,8 @@ function Write() {
       date: today(),
       text,
       emotions: result?.emotions ?? [],
+      selfEmotions: mine,
+      selfNote: note.trim(),
       summary: result?.summary ?? '',
       feedback: result?.feedback ?? '',
       reflections: (result?.questions ?? []).map((q, i) => ({ q, a: answers[i] ?? '' })).filter((r) => r.a),
@@ -58,6 +68,8 @@ function Write() {
     setText('')
     setResult(null)
     setAnswers({})
+    setMine([])
+    setNote('')
     await award(XP.diary, '오늘의 기록')
   }
   function remove(id) {
@@ -73,22 +85,41 @@ function Write() {
           placeholder="오늘 있었던 일, 느낀 감정을 편하게 적어 보세요." />
         {!result ? (
           <div className="stack">
-            {profile.ai_enabled ? (
+            <fieldset className="feel">
+              <legend className="small">먼저, 지금 마음에 직접 이름을 붙여 보세요</legend>
+              <div className="chips">
+                {[...FEELINGS, ...mine.filter((m) => !FEELINGS.includes(m))].map((f) => (
+                  <button type="button" key={f} className={`chip pick${mine.includes(f) ? ' on' : ''}`} aria-pressed={mine.includes(f)} onClick={() => toggleFeel(f)}>{f}</button>
+                ))}
+              </div>
+              <form className="row" onSubmit={(e) => { e.preventDefault(); if (custom.trim()) { toggleFeel(custom.trim().slice(0, 8)); setCustom('') } }}>
+                <input value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={8} placeholder="다른 감정 직접 쓰기" aria-label="다른 감정" />
+                <button className="btn small">추가</button>
+              </form>
+            </fieldset>
+            <label className="small">오늘의 나에게 한 마디 (선택)
+              <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} placeholder="예: 그래도 끝까지 해냈다" />
+            </label>
+            {level <= 2 ? (
               <>
-                <button className="btn primary" onClick={() => analyze(true)} disabled={!text.trim() || busy}>
-                  {busy ? 'AI가 읽는 중…' : 'AI 회고 받기'}
+                <button className="btn primary" onClick={() => analyze(true)} disabled={!text.trim() || !mine.length || busy}>
+                  {busy ? 'AI가 읽는 중…' : mine.length ? 'AI 회고 받기' : '감정을 하나 이상 고르면 AI 회고를 받을 수 있어요'}
                 </button>
-                <button className="btn" onClick={() => analyze(false)} disabled={!text.trim() || busy}>기기 안에서만 살펴보기</button>
-                <p className="fineprint">AI 회고를 누르면 이 일기 내용이 Google Gemini로 보내져 분석돼요. 무료 등급이라 Google이 서비스 개선에 쓸 수 있어요. 원치 않으면 '기기 안에서만'을 눌러 주세요.</p>
+                <button className="btn" onClick={() => analyze(false)} disabled={!text.trim() || busy}>기기 안에서 질문만 받기</button>
+                <p className="fineprint">AI 회고를 누르면 이 일기 내용이 Google Gemini로 보내져 분석돼요. 무료 등급이라 Google이 서비스 개선에 쓸 수 있어요.</p>
               </>
+            ) : level === 3 ? (
+              <button className="btn primary" onClick={() => analyze(false)} disabled={!text.trim()}>스스로 돌아볼 질문 받기</button>
             ) : (
-              <button className="btn primary" onClick={() => analyze(false)} disabled={!text.trim()}>저장 준비</button>
+              <button className="btn primary" onClick={() => setResult({ source: 'self', emotions: [], questions: [] })} disabled={!text.trim()}>저장 준비</button>
             )}
           </div>
         ) : (
           <div className="stack">
-            {profile.ai_enabled && (
+            {result.source !== 'self' && (
               <>
+                {!!mine.length && <p className="small">내가 붙인 감정 · {mine.join(', ')}</p>}
+                {result.source === 'ai' && <p className="small muted">AI가 읽은 감정</p>}
                 <div className="chips">
                   {result.emotions.length
                     ? result.emotions.map((e) => <span key={e.key} className="chip">{e.emoji} {e.label}{e.intensity ? ` ${'•'.repeat(Math.min(5, e.intensity))}` : ''}</span>)
@@ -117,7 +148,9 @@ function Write() {
               <strong>{prettyDate(e.date)}</strong>
               <span>{e.emotions.map((x) => x.emoji).join(' ')}</span>
             </header>
+            {!!e.selfEmotions?.length && <p className="small muted">내가 붙인 감정 · {e.selfEmotions.join(', ')}</p>}
             <p className="pre">{e.text}</p>
+            {e.selfNote && <p className="small">나에게 · {e.selfNote}</p>}
             {e.feedback && <p className="small ai-feedback">{e.feedback}</p>}
             {e.reflections.map((r) => (
               <p key={r.q} className="small"><span className="muted">💭 {r.q}</span><br />{r.a}</p>

@@ -123,7 +123,7 @@ export default function App() {
           <header className="topbar"><span className="brand">Sentiplan<span className="spark">✦</span></span></header>
           <main className="content stack">
             <h1 className="page-title">먼저, 이루고 싶은 목표 하나</h1>
-            <p className="muted">3개월이나 6개월 뒤에 이루고 싶은 것을 적어 주세요. AI가 단계로 나누고, 매일 아침 컨디션에 맞춰 오늘 할 몫을 일정에 끼워 넣어 줘요.</p>
+            <p className="muted">3개월이나 6개월 뒤에 이루고 싶은 것을 적어 주세요. 먼저 직접 단계로 나눠 보고, 필요하면 AI 안과 비교해요. 매일 아침 컨디션에 맞춰 오늘 할 몫을 챙길 수 있어요.</p>
             <GoalForm cancelLabel="나중에 할게요" onSaved={finishOnboarding} onCancel={finishOnboarding} />
           </main>
           {toast && <div className="toast" key={toast.id} role="status">{toast.text}</div>}

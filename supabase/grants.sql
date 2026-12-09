@@ -9,3 +9,4 @@ grant select, delete on public.friendships to authenticated;
 grant select, insert, update, delete on public.shared_status to authenticated;
 grant select, insert on public.cheers to authenticated;
 grant select, insert, update, delete on public.goals to authenticated;  -- v2 (goals.sql 실행 후)
+grant update (ai_level) on public.profiles to authenticated;  -- v3 (autonomy.sql 실행 후)

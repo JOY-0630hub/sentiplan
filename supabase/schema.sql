@@ -229,3 +229,7 @@ drop policy if exists "goals own" on public.goals;
 create policy "goals own" on public.goals for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 grant select, insert, update, delete on public.goals to authenticated;
+
+-- v3: AI 도움 단계 (supabase/autonomy.sql 과 같은 내용)
+alter table public.profiles add column if not exists ai_level smallint not null default 1 check (ai_level between 1 and 4);
+grant update (ai_level) on public.profiles to authenticated;

@@ -100,6 +100,7 @@ today 는 하기 좋은 순서대로. 기존 할 일은 today 나 postpone 중 �
   diary_reflect: (i) => `사용자의 오늘 일기야. 감정을 읽고 짧게 회고를 도와줘. 판단하거나 훈계하지 마.
 오늘 컨디션: ${i.ap != null ? `AP ${i.ap}/100` : '(기록 없음)'}
 오늘 한 일: ${clip((i.done || []).join(', '), 400) || '(기록 없음)'}
+사용자가 먼저 스스로 붙인 감정: ${clip((i.mine || []).join(', '), 100) || '(없음)'}
 일기:
 """${clip(i.text, 3000)}"""
 
@@ -110,7 +111,17 @@ today 는 하기 좋은 순서대로. 기존 할 일은 today 나 postpone 중 �
  "questions":["스스로 생각해 볼 질문","질문"],
  "energy":"low|mid|high (내일 예상 에너지)",
  "tomorrow_hint":"내일 아침 계획에 반영할 메모 한 문장(일기 원문을 옮기지 말고 요약만)"}
-emotions 는 1~3개.`,
+emotions 는 1~3개. 사용자가 붙인 감정을 존중하고, feedback 에서 그 감정 이름을 인정한 뒤 혹시 함께 있을 수 있는 다른 감정이 있으면 질문처럼 부드럽게 짚어 줘.`,
+
+  weekly_review: (i) => `사용자가 이번 주를 먼저 스스로 돌아봤어. 너는 사용자의 회고를 대신 쓰지 말고, 데이터에서 사용자가 놓친 점만 짧게 보태. 결정은 사용자에게 맡기고 답을 주기보다 생각할 거리를 줘.
+사용자의 회고(JSON): ${JSON.stringify(i.self).slice(0, 1500)}
+이번 주 숫자(JSON): ${JSON.stringify(i.stats).slice(0, 1500)}
+목표(JSON): ${JSON.stringify(i.goals).slice(0, 2000)}
+
+다음 JSON 으로만 답해:
+{"noticed":"데이터에서 보이는데 회고에 없는 점 한두 문장",
+ "suggestion":"다음 주에 시도해 볼 만한 작은 실험 하나(선택은 사용자 몫이라는 어조)",
+ "question":"사용자가 스스로 답해 볼 질문 하나"}`,
 }
 
 export default async (req) => {

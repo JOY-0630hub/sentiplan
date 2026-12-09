@@ -2,6 +2,8 @@
 // 쉬는 것, 감정을 털어놓는 것에도 보상을 줍니다 (불이익 없는 보상).
 export const XP = {
   checkin: 10,
+  selfPlan: 10, // 스스로 짠 계획 보너스
+  weekly: 20,
   task: { 1: 5, 2: 10, 3: 15 },
   postpone: 2, // 미루기도 '나를 돌본 선택'으로 소소한 보상
   diary: 10,

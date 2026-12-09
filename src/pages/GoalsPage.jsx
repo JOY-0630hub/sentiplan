@@ -5,6 +5,7 @@ import { today, prettyDate } from '../lib/date'
 import { breakdownGoal } from '../lib/ai'
 import { goalPace, PACE_LABEL } from '../lib/goals'
 import { XP } from '../lib/growth'
+import { aiLevel } from '../lib/autonomy'
 
 export default function GoalsPage() {
   const { uid, notify } = useApp()
@@ -60,25 +61,43 @@ export function GoalForm({ onSaved, onCancel, cancelLabel = '취소' }) {
   const [deadline, setDeadline] = useState(plusDays(90))
   const [hours, setHours] = useState(5)
   const [draft, setDraft] = useState(null)
+  const [aiIdea, setAiIdea] = useState(null)
+  const [checks, setChecks] = useState(null)
   const [busy, setBusy] = useState(false)
+  const level = aiLevel(profile)
 
-  async function plan(e) {
+  // 내가 먼저: 빈 단계 3칸에서 시작해요
+  function plan(e) {
     e.preventDefault()
     if (!title.trim()) return
     if (deadline <= today()) return notify('마감일은 오늘 이후로 정해 주세요')
-    setBusy(true)
-    try {
-      setDraft(await breakdownGoal({ title: title.trim(), why: why.trim(), deadline, hoursPerWeek: hours }, profile.ai_enabled))
-    } finally { setBusy(false) }
+    const blank = () => ({ id: crypto.randomUUID(), title: '', due: deadline, done: false })
+    setDraft({ milestones: [blank(), blank(), blank()], routine: { title: '', minutes: 30, perWeek: 5 } })
   }
+
+  async function askAI() {
+    setBusy(true)
+    try { setAiIdea(await breakdownGoal({ title: title.trim(), why: why.trim(), deadline, hoursPerWeek: hours }, true)) } finally { setBusy(false) }
+  }
+  function selfCheck() {
+    const ms = draft.milestones.filter((m) => m.title.trim()).sort((a, b) => a.due.localeCompare(b.due))
+    const q = []
+    if (ms.length < 2) q.push('단계가 하나뿐이에요. 중간에 확인할 지점을 하나 더 둘 수 있을까요?')
+    if (ms[0] && (new Date(ms[0].due) - new Date(today())) / 864e5 > 21) q.push('첫 단계가 3주보다 멀어요. 이번 주에 시작할 수 있을 만큼 작은 첫 단계가 있나요?')
+    if (ms.length && ms.at(-1).due === deadline) q.push('마지막 단계가 마감일과 같아요. 혹시 모를 일에 대비해 며칠 여유를 둘까요?')
+    if (ms.some((m) => !/\d/.test(m.title))) q.push('숫자가 없는 단계가 있어요. "끝났다"를 어떻게 알 수 있을지 기준을 적어 볼까요?')
+    if (!draft.routine?.title.trim()) q.push('매일 또는 자주 할 작은 습관이 있으면 아침마다 챙기기 쉬워요. 무엇이 좋을까요?')
+    setChecks(q)
+  }
+  const addFromAI = (m) => setDraft((d) => ({ ...d, milestones: [...d.milestones.filter((x) => x.title.trim()), { ...m, id: crypto.randomUUID() }].sort((a, b) => a.due.localeCompare(b.due)) }))
 
   async function save() {
     setBusy(true)
     try {
       const row = await db.addGoal(uid, {
         title: title.trim(), why: why.trim() || null, deadline,
-        milestones: draft.milestones.filter((m) => m.title.trim()),
-        routine: draft.routine?.title ? draft.routine : null,
+        milestones: draft.milestones.filter((m) => m.title.trim()).sort((a, b) => a.due.localeCompare(b.due)),
+        routine: draft.routine?.title.trim() ? draft.routine : null,
       })
       notify('목표를 세웠어요. 내일 아침부터 계획에 반영돼요.')
       onSaved(row)
@@ -88,15 +107,17 @@ export function GoalForm({ onSaved, onCancel, cancelLabel = '취소' }) {
   const setMs = (id, patch) => setDraft({ ...draft, milestones: draft.milestones.map((m) => (m.id === id ? { ...m, ...patch } : m)) })
 
   if (draft) {
+    const filled = draft.milestones.filter((m) => m.title.trim()).length
     return (
       <section className="card stack">
-        <p className="eyebrow">{draft.source === 'ai' ? 'AI가 나눈 단계' : '기본 단계 (AI 연결 안 됨)'}</p>
+        <p className="eyebrow">내가 먼저 나눠 보기</p>
         <h2>{title}</h2>
-        <p className="small muted">마감 {prettyDate(deadline)} · 고치고 싶은 곳은 바로 고치세요.</p>
+        <p className="small muted">마감 {prettyDate(deadline)} · 이 목표까지 가는 중간 단계를 직접 적어 보세요.</p>
         <ol className="ms-edit">
-          {draft.milestones.map((m) => (
+          {draft.milestones.map((m, i) => (
             <li key={m.id}>
-              <input value={m.title} maxLength={80} aria-label="단계 이름" onChange={(e) => setMs(m.id, { title: e.target.value })} />
+              <input value={m.title} maxLength={80} aria-label="단계 이름" placeholder={['예: 기출 1회 풀고 현재 점수 확인', '예: 단어 1500개', '예: 모의고사 3회 800점'][i] ?? '단계'}
+                onChange={(e) => setMs(m.id, { title: e.target.value })} />
               <input type="date" value={m.due} max={deadline} aria-label="단계 마감" onChange={(e) => setMs(m.id, { due: e.target.value })} />
               <button className="btn ghost small" aria-label="단계 지우기"
                 onClick={() => setDraft({ ...draft, milestones: draft.milestones.filter((x) => x.id !== m.id) })}>✕</button>
@@ -104,17 +125,36 @@ export function GoalForm({ onSaved, onCancel, cancelLabel = '취소' }) {
           ))}
         </ol>
         <button className="link-btn" onClick={() => setDraft({ ...draft, milestones: [...draft.milestones, { id: crypto.randomUUID(), title: '', due: deadline, done: false }] })}>+ 단계 추가</button>
-        {draft.routine && (
-          <label>반복 습관 (매일 아침 계획에 넣을 작은 행동)
-            <input value={draft.routine.title} maxLength={40}
-              onChange={(e) => setDraft({ ...draft, routine: { ...draft.routine, title: e.target.value } })} />
-            <span className="small muted">주 {draft.routine.perWeek ?? 5}회 · 한 번에 {draft.routine.minutes ?? 30}분</span>
-          </label>
+        <label>반복 습관 (아침 계획 때 챙길 작은 행동)
+          <input value={draft.routine.title} maxLength={40} placeholder="예: 단어 20개"
+            onChange={(e) => setDraft({ ...draft, routine: { ...draft.routine, title: e.target.value } })} />
+        </label>
+
+        {level <= 2 && !aiIdea && <button className="btn" onClick={askAI} disabled={busy || !filled}>{busy ? 'AI가 보는 중…' : filled ? '다 적었어요, AI 안과 비교하기' : '한 단계 이상 적으면 AI 안과 비교할 수 있어요'}</button>}
+        {aiIdea && (
+          <div className="ai-diff stack">
+            <p className="eyebrow">{aiIdea.source === 'ai' ? 'AI라면 이렇게 나눠요' : '기본 예시 (AI 연결 안 됨)'}</p>
+            {aiIdea.milestones.map((m) => (
+              <div key={m.id} className="diff-item">
+                <p className="small">{m.title} <span className="muted num">~{m.due.slice(5).replace('-', '/')}</span></p>
+                <button className="btn small" onClick={() => addFromAI(m)}>넣기</button>
+              </div>
+            ))}
+            {aiIdea.routine?.title && <p className="small muted">습관 제안: {aiIdea.routine.title}</p>}
+            {aiIdea.advice && <p className="small">{aiIdea.advice}</p>}
+          </div>
         )}
-        {draft.advice && <p className="hint">{draft.advice}</p>}
+        {level >= 3 && !checks && <button className="btn" onClick={selfCheck} disabled={!filled}>다 적었어요, 점검 질문 보기</button>}
+        {checks && (
+          <div className="ai-diff stack">
+            <p className="eyebrow">스스로 점검</p>
+            {checks.length ? checks.map((q) => <p key={q} className="small">💭 {q}</p>) : <p className="small">탄탄해 보여요.</p>}
+          </div>
+        )}
+
         <div className="row">
-          <button className="btn" onClick={() => setDraft(null)}>다시 입력</button>
-          <button className="btn primary grow" onClick={save} disabled={busy || !draft.milestones.length}>이대로 목표 세우기</button>
+          <button className="btn" onClick={() => { setDraft(null); setAiIdea(null); setChecks(null) }}>다시 입력</button>
+          <button className="btn primary grow" onClick={save} disabled={busy || !filled}>이대로 목표 세우기</button>
         </div>
       </section>
     )
@@ -140,7 +180,7 @@ export function GoalForm({ onSaved, onCancel, cancelLabel = '취소' }) {
       </div>
       <div className="row">
         {onCancel && <button type="button" className="btn" onClick={onCancel}>{cancelLabel}</button>}
-        <button className="btn primary grow" disabled={busy || !title.trim()}>{busy ? 'AI가 단계를 나누는 중…' : '단계로 나눠 보기'}</button>
+        <button className="btn primary grow" disabled={!title.trim()}>다음: 단계 나누기</button>
       </div>
     </form>
   )

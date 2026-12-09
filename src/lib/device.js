@@ -51,11 +51,18 @@ export const device = {
   },
   getHint: (uid, date) => read(uid, 'hints', {})[date] ?? null,
 
+  // 주간 회고 (이 기기에만)
+  listReviews: (uid) => read(uid, 'reviews', []),
+  saveReview(uid, review) {
+    write(uid, 'reviews', [review, ...read(uid, 'reviews', []).filter((r) => r.week !== review.week)].slice(0, 52))
+  },
+
   exportAll(uid) {
     return {
       diary: read(uid, 'diary', []),
       heartRates: read(uid, 'hr', []),
       surveys: read(uid, 'survey', {}),
+      weeklyReviews: read(uid, 'reviews', []),
     }
   },
   wipe(uid) {

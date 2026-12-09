@@ -30,6 +30,14 @@ const remote = {
     return must(await supabase.from('checkins').update({ plan }).eq('date', date).select().single())
   },
 
+  async listCheckins(uid, since) {
+    return must(await supabase.from('checkins').select('*').gte('date', since).order('date'))
+  },
+  async tasksByIds(uid, ids) {
+    if (!ids.length) return []
+    return must(await supabase.from('tasks').select('id,done,difficulty,goal_id,due_date').in('id', ids))
+  },
+
   // 중장기 목표
   async listGoals() {
     return must(await supabase.from('goals').select('*').order('deadline'))
@@ -128,7 +136,7 @@ const noFriends = () => { throw new Error('데모 모드에서는 친구 기능�
 
 const demo = {
   async getProfile() {
-    return store.get('profile', { id: 'demo', nickname: '데모', friend_code: 'DEMO0000', xp: 0, ai_enabled: true })
+    return store.get('profile', { id: 'demo', nickname: '데모', friend_code: 'DEMO0000', xp: 0, ai_enabled: true, ai_level: 1 })
   },
   async updateProfile(uid, patch) {
     const p = { ...(await demo.getProfile()), ...patch }
@@ -150,6 +158,10 @@ const demo = {
     store.set('checkins', all)
     return all[date]
   },
+  async listCheckins(uid, since) {
+    return Object.values(store.get('checkins', {})).filter((c) => c.date >= since).sort((a, b) => a.date.localeCompare(b.date))
+  },
+  async tasksByIds(uid, ids) { return store.get('tasks', []).filter((t) => ids.includes(t.id)) },
   async listGoals() { return store.get('goals', []).sort((a, b) => a.deadline.localeCompare(b.deadline)) },
   async addGoal(uid, g) {
     const row = { id: uuid(), status: 'active', milestones: [], created_at: new Date().toISOString(), ...g }

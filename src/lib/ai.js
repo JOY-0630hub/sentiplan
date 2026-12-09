@@ -124,10 +124,10 @@ function rulePlan({ checkin, open, snap, lvl }) {
 }
 
 // ── 3) 일기 회고 ────────────────────────────────────────────
-export async function reflectDiary({ text, ap, done }, useAI = true) {
+export async function reflectDiary({ text, ap, done, mine }, useAI = true) {
   if (useAI) {
     try {
-      const out = await callAI('diary_reflect', { text, ap, done })
+      const out = await callAI('diary_reflect', { text, ap, done, mine })
       return {
         source: 'ai',
         emotions: (out.emotions ?? []).slice(0, 3).map((e, i) => ({ key: `ai${i}`, label: String(e.label ?? ''), emoji: String(e.emoji ?? '🙂'), intensity: Number(e.intensity) || 3 })),
@@ -145,5 +145,15 @@ export async function reflectDiary({ text, ap, done }, useAI = true) {
     source: 'rule', emotions: r.emotions, summary: '', feedback: '', questions: r.questions,
     energy: neg ? 'low' : 'mid', tone: r.tone,
     tomorrow_hint: neg ? `전날 ${r.emotions.map((e) => e.label).join('·') || '지친'} 감정이 컸어요. 가볍게 시작하기.` : '',
+  }
+}
+
+// ── 4) 주간 회고: 내가 먼저 쓴 회고 + 이번 주 숫자 → AI 는 놓친 점만 보태요 ──
+export async function weeklyInsight({ self, stats, goals }) {
+  const out = await callAI('weekly_review', { self, stats, goals })
+  return {
+    noticed: String(out.noticed ?? ''),
+    suggestion: String(out.suggestion ?? ''),
+    question: String(out.question ?? ''),
   }
 }
