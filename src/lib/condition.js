@@ -49,11 +49,11 @@ export function computeAP(survey, bpm, baseline) {
 }
 
 export function apLevel(ap) {
-  if (ap >= 70) return { key: 'high', label: '충전 완료', emoji: '☀️', color: 'var(--good)',
+  if (ap >= 70) return { key: 'high', label: '충전 완료', emoji: '☀️', color: 'var(--good)', ink: 'var(--good-ink)',
     message: '컨디션이 좋은 날이에요. 미뤄 둔 집중 업무를 먼저 해 볼까요?' }
-  if (ap >= 40) return { key: 'mid', label: '보통', emoji: '🌤️', color: 'var(--accent)',
+  if (ap >= 40) return { key: 'mid', label: '보통', emoji: '🌤️', color: 'var(--accent)', ink: 'var(--accent-ink)',
     message: '무리하지 않는 선에서 보통 난이도 일정을 이어가요.' }
-  return { key: 'low', label: '쉬어가기', emoji: '🌧️', color: 'var(--rest)',
+  return { key: 'low', label: '쉬어가기', emoji: '🌧️', color: 'var(--rest)', ink: 'var(--rest-ink)',
     message: '오늘은 회복이 일정이에요. 가벼운 것만 하고, 나머지는 미뤄도 괜찮아요.' }
 }
 

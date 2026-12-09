@@ -19,11 +19,14 @@
 | `--tint` | #E8EEF7 | 칩, 선택된 탭 배경 |
 | `--cream` | #FBEFE2 | 미션·성찰 질문 상자 |
 | `--danger` | #C4544A | 데이터 삭제 버튼에만 사용 |
+| `--muted` | #5F6676 | 보조 글씨 (배경 위 4.5:1 이상) |
+| `--accent-ink` / `--good-ink` / `--sky-ink` / `--rest-ink` | #9A5A1C / #2F7556 / #3F6A9C / #6A5F9C | 글자에 쓰는 진한 톤. 밝은 원색은 면·막대에만 |
 
 원칙: **빨간색으로 실패를 표시하지 않는다.** 못 한 일은 점선·흐림 처리만 한다.
+글자 대비는 WCAG AA(4.5:1) 이상. 흰 글씨를 주황 위에 올리지 않는다. 배지는 연한 면 + 진한 글씨.
 
 ## 3. 글꼴 (Typography)
-Pretendard → Apple SD Gothic Neo → Noto Sans KR. 제목 1.35rem/800, 카드 제목 1.05rem/700, 본문 1rem/1.55, 보조 0.85rem.
+Pretendard Variable(npm `pretendard` 로 직접 포함) → Apple SD Gothic Neo → Noto Sans KR. `word-break: keep-all` 로 단어 중간 줄바꿈 금지. 가장 작은 글씨 12px. 제목 1.35rem/800, 카드 제목 1.05rem/700, 본문 1rem/1.55, 보조 0.85rem.
 
 ## 4. 컴포넌트
 - **카드**: 흰 배경, radius 16px, 아주 옅은 그림자, 안쪽 여백 16px
@@ -39,4 +42,4 @@ Pretendard → Apple SD Gothic Neo → Noto Sans KR. 제목 1.35rem/800, 카드 
 반말 금지, 부드러운 해요체. 명령 대신 제안("~해 볼까요?"). 숫자 경쟁 표현(순위, %) 금지.
 
 ## 7. 접근성
-포커스 링 2px `--sky`, 아이콘 버튼에는 aria-label, `prefers-reduced-motion` 시 애니메이션 끔.
+포커스 링 2px `--sky`, 누르는 곳은 44px 이상, 아이콘 버튼에는 aria-label, 제목에 장식용 이모지 금지, 지우기에는 되돌리기 토스트, `prefers-reduced-motion` 시 애니메이션 끔.

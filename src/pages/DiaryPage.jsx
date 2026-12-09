@@ -55,7 +55,8 @@ function Write() {
   return (
     <>
       <section className="card">
-        <textarea rows={6} value={text} onChange={(e) => { setText(e.target.value); setResult(null) }}
+        <label className="field-label" htmlFor="diary-text">오늘의 기록</label>
+        <textarea id="diary-text" rows={6} value={text} onChange={(e) => { setText(e.target.value); setResult(null) }}
           placeholder="오늘 있었던 일, 느낀 감정을 편하게 적어 보세요." />
         {!result ? (
           <button className="btn primary" onClick={analyze} disabled={!text.trim()}>
@@ -120,7 +121,7 @@ function Purify() {
   return (
     <section className="card">
       <p className="muted">누구에게도 말하기 힘든 감정을 마음껏 적어 보세요. 흘려보내면 내용은 어디에도 남지 않아요.</p>
-      <textarea rows={6} value={text} className={phase === 'flowing' ? 'flow-away' : ''}
+      <textarea rows={6} value={text} aria-label="흘려보낼 감정" className={phase === 'flowing' ? 'flow-away' : ''}
         onChange={(e) => { setText(e.target.value); setPhase('idle') }}
         placeholder="화나는 일, 억울한 일, 불안한 마음…" disabled={phase === 'flowing'} />
       <button className="btn primary" onClick={release} disabled={!text.trim() || phase === 'flowing'}>🌊 흘려보내기</button>

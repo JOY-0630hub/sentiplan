@@ -51,7 +51,7 @@ export default function SettingsPage() {
       </section>
 
       <section className="card">
-        <h2>🔒 내 데이터</h2>
+        <h2>내 데이터</h2>
         <ul className="small">
           <li><strong>이 기기에만:</strong> 일기 본문, 성찰 답변, 심박수·설문 원본</li>
           <li><strong>서버에:</strong> 활동 포인트, 기분 단계, 일정, 퀘스트, 경험치, 공유한 마음 날씨</li>

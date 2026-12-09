@@ -37,13 +37,14 @@ export default function App() {
     db.getProfile(uid).then(setProfile).catch((e) => notify(e.message))
   }, [uid])
 
-  const notify = useCallback((text) => {
-    setToast({ text, id: Date.now() })
+  // action: { label, run } 을 주면 토스트에 '되돌리기' 같은 버튼이 붙어요.
+  const notify = useCallback((text, action) => {
+    setToast({ text, action, id: Date.now() })
   }, [])
 
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), 2600)
+    const t = setTimeout(() => setToast(null), toast.action ? 5000 : 2600)
     return () => clearTimeout(t)
   }, [toast])
 
@@ -83,13 +84,20 @@ export default function App() {
         </main>
         <nav className="tabbar" aria-label="메뉴">
           {TABS.map((t) => (
-            <button key={t.id} className={t.id === tab ? 'active' : ''} onClick={() => setTab(t.id)}>
+            <button key={t.id} className={t.id === tab ? 'active' : ''} aria-current={t.id === tab ? 'page' : undefined} onClick={() => setTab(t.id)}>
               <span aria-hidden>{t.icon}</span>
               {t.label}
             </button>
           ))}
         </nav>
-        {toast && <div className="toast" key={toast.id} role="status">{toast.text}</div>}
+        {toast && (
+          <div className="toast" key={toast.id} role="status">
+            {toast.text}
+            {toast.action && (
+              <button className="undo" onClick={() => { setToast(null); toast.action.run() }}>{toast.action.label}</button>
+            )}
+          </div>
+        )}
       </div>
     </AppContext.Provider>
   )

@@ -47,12 +47,12 @@ export default function GrowthPage() {
           <div className="small muted">센티 · {info.stage.name}</div>
           <h2>Lv.{info.level}</h2>
           <div className="bar"><span style={{ width: `${info.progress * 100}%` }} /></div>
-          <p className="small muted">다음 레벨까지 {info.toNext} XP · 누적 {profile.xp} XP</p>
+          <p className="small muted num">다음 레벨까지 {info.toNext} XP · 누적 {profile.xp} XP</p>
         </div>
       </section>
 
-      <section className="card">
-        <h2>보상 안내</h2>
+      <details className="card">
+        <summary><h2 style={{ margin: 0 }}>경험치 받는 법</h2></summary>
         <ul className="rewards small">
           <li>아침 체크인 +{XP.checkin}</li>
           <li>할 일 완료 +{XP.task[1]}~{XP.task[3]}</li>
@@ -60,10 +60,10 @@ export default function GrowthPage() {
           <li>쉬어가기 선언 +{XP.rest} · 내일로 미루기 +{XP.postpone}</li>
         </ul>
         <p className="small muted">실패해도 경험치는 줄지 않아요. 쉬는 것도 성장이에요.</p>
-      </section>
+      </details>
 
       <section className="card">
-        <h2>🗺️ 나만의 퀘스트</h2>
+        <h2>나만의 퀘스트</h2>
         <form className="row" onSubmit={add}>
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예: 아침 스트레칭" maxLength={80} />
           <select value={target} onChange={(e) => setTarget(Number(e.target.value))} aria-label="목표 횟수">
@@ -77,7 +77,7 @@ export default function GrowthPage() {
               <div className="grow">
                 <div>{q.title} {q.progress >= q.target && '🎉'}</div>
                 <div className="bar thin"><span style={{ width: `${(q.progress / q.target) * 100}%` }} /></div>
-                <div className="small muted">{q.progress} / {q.target}</div>
+                <div className="small muted num">{q.progress} / {q.target}</div>
               </div>
               <button className="btn small" onClick={() => step(q)} disabled={q.progress >= q.target}>+1</button>
               <button className="btn ghost small" aria-label="삭제" onClick={() => remove(q)}>✕</button>
