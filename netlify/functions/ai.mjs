@@ -10,7 +10,7 @@ const MODELS = [
   process.env.GEMINI_MODEL,
   'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
-  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
 ].filter(Boolean)
 
 const SYSTEM = `너는 '센티플랜'의 AI 코치야. 사용자는 한국어를 쓰는 사람이고, 중장기 목표를 무리 없이 꾸준히 이뤄 가도록 돕는 게 너의 일이야.
@@ -49,7 +49,7 @@ async function gemini(prompt) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0.6, maxOutputTokens: 2048 },
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.6, maxOutputTokens: 1200 },
       }),
       signal: AbortSignal.timeout(left - 500),
     })

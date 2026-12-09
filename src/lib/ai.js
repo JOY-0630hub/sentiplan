@@ -7,7 +7,17 @@ import { apLevel, planTasks, DIFFICULTY } from './condition'
 import { analyzeDiary } from './emotion'
 import { goalPace } from './goals'
 
+// 무료 등급은 가끔 바쁘거나 느려요. 서버가 시간 초과(502/504)를 내면 한 번만 다시 시도해요.
 async function callAI(action, input) {
+  try {
+    return await callOnce(action, input)
+  } catch (e) {
+    if (!/^(502|504|AI 응답 실패)/.test(e.message)) throw e
+    return callOnce(action, input)
+  }
+}
+
+async function callOnce(action, input) {
   if (isDemo) throw new Error('demo')
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
@@ -17,7 +27,7 @@ async function callAI(action, input) {
     body: JSON.stringify({ action, input }),
   })
   const body = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Error(body.error || `AI ${r.status}`)
+  if (!r.ok) throw new Error(body.error || `${r.status}`)
   return body.out
 }
 
