@@ -21,6 +21,14 @@
   --sky: #6f5bd6; --sky-ink: #5a47bd; --good: #4f9068; --good-ink: #3c7553; --accent: #e08a35; --accent-ink: #a65d14; --rest: #9b84b0; --rest-ink: #74608a;
   --glow: #f0a24b; --lilac: #6f5bd6;
 }
+:root[data-fx='clean'] {
+  /* 레퍼런스(금융 앱 스크린샷)에서 뽑은 값: 연회색 바탕, 흰 카드, 진한 먹색 글자, 선명한 포인트 색 하나 */
+  --bg: #f4f5f7; --card: #ffffff; --tint: #f0f1f4; --line: #ebedf0; --cream: #fff4e8;
+  --ink: #1e2124; --navy: #1e2124; --muted: #868b94;
+  --action: #1e2124; --action-hover: #000; --on-action: #fff;
+  --sky: #1f7cf5; --sky-ink: #1a68cf; --good: #12b886; --good-ink: #0c8a64; --accent: #f5821f; --accent-ink: #b85a0c; --rest: #8f96a3; --rest-ink: #646b78;
+  --glow: #12b886; --lilac: #1f7cf5;
+}
 :root:not([data-fx='off']) { --radius: 22px; }
 :root:not([data-fx='off']) body { background: var(--bg); color: var(--ink); transition: background-color 0.4s; }
 
@@ -148,3 +156,24 @@
 }
 
 :root:not([data-fx='off']) .btn.small { padding: 6px 12px; }
+
+/* ── 산뜻 테마 덮어쓰기 (공통 규칙보다 뒤에 있어야 해요) ── */
+:root[data-fx='clean'] .card, :root[data-fx='clean'] .briefing { box-shadow: none; }
+:root[data-fx='clean'] .tabbar { left: 0; right: 0; bottom: 0; max-width: none; border-radius: 0; background: rgb(255 255 255 / 96%); box-shadow: 0 -1px 0 var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+:root[data-fx='clean'] .tabbar button { color: #b0b5bd; }
+:root[data-fx='clean'] .tabbar button.active { color: var(--ink); background: none; }
+:root[data-fx='clean'] .tabbar button.active svg { color: var(--ink); }
+:root[data-fx='clean'] .shell { padding-bottom: 90px; }
+:root[data-fx='clean'] .week-moons .moon-lit { fill: #c5cad2; }
+:root[data-fx='clean'] .week-moons li.on .moon-lit { fill: var(--good); filter: none; }
+:root[data-fx='clean'] .week-moons li.on { background: var(--ink); color: #fff; }
+:root[data-fx='clean'] .week-moons li.on .wm-n { color: #fff; }
+/* 산뜻: 하늘 대신 진한 먹색 카드 + 컨디션 색 점 하나 */
+:root[data-fx='clean'] .now-card { background: #1e2124; }
+:root[data-fx='clean'] .now-card::after { width: 10px; height: 10px; top: 26px; -webkit-mask: none; mask: none; background: var(--glow); filter: none; box-shadow: 0 0 0 6px color-mix(in srgb, var(--glow) 25%, transparent); animation: dot-pulse 2.4s ease-in-out infinite; }
+:root[data-fx='clean'][data-mood='mid'] .now-card { --glow: #f5821f; }
+:root[data-fx='clean'][data-mood='low'] .now-card { --glow: #9aa3b5; }
+:root[data-fx='clean'] .now-card .btn.primary { background: var(--glow); color: #fff; }
+:root[data-fx='clean'][data-mood='low'] .now-card .btn.primary { background: #fff; color: #1e2124; }
+@keyframes dot-pulse { 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--glow) 10%, transparent); } }
+:root[data-fx='clean'] .moon-intro { background: #f4f5f7; }
