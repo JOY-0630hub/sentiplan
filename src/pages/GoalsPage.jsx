@@ -3,51 +3,148 @@ import { useApp } from '../AppContext'
 import { db } from '../lib/db'
 import { today, prettyDate } from '../lib/date'
 import { breakdownGoal } from '../lib/ai'
-import { goalPace, PACE_LABEL } from '../lib/goals'
+import { goalPace } from '../lib/goals'
 import { XP } from '../lib/growth'
-import { aiLevel } from '../lib/autonomy'
+import { aiLevel, weekStart } from '../lib/autonomy'
+import { ScreenHeader, Section, ProgressRule, TaskRow } from '../ui'
+
+const md = (iso) => iso.slice(5).replace('-', '.')
+const paceNote = (p) => {
+  if (p.status === 'done') return '모든 단계를 마쳤어요. 수고했어요.'
+  if (p.status === 'behind') return p.overdue ? `기한이 지난 단계가 ${p.overdue}개 있어요. AP 여유가 있는 날 아침 계획에 먼저 넣을게요.` : '기간보다 진도가 조금 느려요. 여유 있는 날에 몫을 하나씩 더 넣을게요.'
+  if (p.status === 'ahead') return '기간보다 앞서 가고 있어요. 힘든 날엔 쉬어 가도 괜찮아요.'
+  return p.next ? `다음 단계는 ‘${p.next.title}’예요. 아침마다 컨디션에 맞춰 몫을 넣을게요.` : '아침마다 컨디션에 맞춰 오늘 몫을 넣을게요.'
+}
 
 export default function GoalsPage() {
   const { uid, notify } = useApp()
   const [goals, setGoals] = useState(null)
+  const [week, setWeek] = useState({})
   const [adding, setAdding] = useState(false)
+  const [openId, setOpenId] = useState(null)
 
   useEffect(() => {
     db.listGoals(uid).then(setGoals).catch((e) => notify(e.message))
+    db.goalActivity(uid, weekStart(today())).then(setWeek).catch(() => setWeek({}))
   }, [uid, notify])
 
   if (!goals) return <p className="muted">불러오는 중…</p>
-  const active = goals.filter((g) => g.status !== 'done')
+  const active = goals.filter((g) => g.status !== 'done').sort((a, b) => a.deadline.localeCompare(b.deadline))
   const done = goals.filter((g) => g.status === 'done')
+  const focus = active.find((g) => g.id === openId) ?? active[0]
+  const others = active.filter((g) => g !== focus)
+  const change = (row) => setGoals(goals.map((x) => (x.id === row.id ? row : x)))
 
   return (
-    <div className="stack">
-      <div className="row between">
-        <h1 className="page-title">나의 목표</h1>
-        {!adding && <button className="btn primary small" onClick={() => setAdding(true)}>목표 추가</button>}
-      </div>
+    <div className="v-page">
+      <ScreenHeader left="중장기 목표" right={`${active.length}개 진행 중`} />
+      <h1 className="v-headline" style={{ marginTop: 14 }}>멀리 있는 목표도<br />오늘 몫으로 나눠요.</h1>
+
       {adding && (
-        <GoalForm onSaved={(g) => { setGoals([...goals, g]); setAdding(false) }} onCancel={() => setAdding(false)} />
+        <Section strong label="새 목표" className="v-gap26">
+          <GoalForm onSaved={(g) => { setGoals([...goals, g]); setAdding(false); setOpenId(g.id) }} onCancel={() => setAdding(false)} />
+        </Section>
       )}
-      {!active.length && !adding && (
-        <section className="card empty-goal">
-          <p>아직 목표가 없어요.</p>
-          <p className="small muted">3개월, 6개월 뒤에 이루고 싶은 것을 적고 단계로 나눠 두면, 매일 아침 컨디션에 맞춰 오늘 할 몫을 챙겨 줘요.</p>
-          <button className="btn primary" onClick={() => setAdding(true)}>첫 목표 정하기</button>
+
+      {!adding && !focus && (
+        <Section strong label="아직 목표가 없어요" className="v-gap26">
+          <p className="v-caption" style={{ marginTop: 10 }}>3개월, 6개월 뒤에 이루고 싶은 것을 적고 단계로 나눠 두면, 매일 아침 컨디션에 맞춰 오늘 할 몫을 챙겨 줘요.</p>
+          <button type="button" className="v-btn" style={{ width: '100%', marginTop: 16 }} onClick={() => setAdding(true)}>첫 목표 세우기</button>
+        </Section>
+      )}
+
+      {!adding && focus && <GoalFocus key={focus.id} goal={focus} nearest={focus === active[0]} weekDone={week[focus.id] ?? 0}
+        onChange={change} onDelete={() => { setGoals(goals.filter((x) => x.id !== focus.id)); setOpenId(null) }} />}
+
+      {!adding && (
+        <section className="v-gap26" aria-label="다른 목표">
+          {!!others.length && (
+            <>
+              <div className="v-label"><span>다른 목표</span></div>
+              <ul className="v-goal-list">
+                {others.map((g) => {
+                  const p = goalPace(g)
+                  const n = active.indexOf(g) + 1
+                  return (
+                    <li key={g.id}>
+                      <button type="button" onClick={() => { setOpenId(g.id); window.scrollTo({ top: 0, behavior: 'smooth' }) }} aria-label={`${g.title} 자세히 보기`}>
+                        <span className="v-mono no">{String(n).padStart(2, '0')}</span>
+                        <span className="name">{g.title}</span>
+                        <span className="pct">{Math.round(p.progress * 100)}%</span>
+                        <span />
+                        <span className="sub"><ProgressRule value={p.progress} /><span>D-{Math.max(0, p.daysLeft)}</span></span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          )}
+          {focus && <button type="button" className="v-link ink" style={{ marginTop: 10, minHeight: 44 }} onClick={() => setAdding(true)}>+ 새 목표 세우기</button>}
+          {!!done.length && (
+            <details className="v-done">
+              <summary className="v-caption">이룬 목표 {done.length}개</summary>
+              <ul className="v-list">{done.map((g) => <li key={g.id} className="v-task done"><label>{g.title}</label></li>)}</ul>
+            </details>
+          )}
         </section>
       )}
-      {active.map((g) => (
-        <GoalCard key={g.id} goal={g}
-          onChange={(row) => setGoals(goals.map((x) => (x.id === row.id ? row : x)))}
-          onDelete={() => setGoals(goals.filter((x) => x.id !== g.id))} />
-      ))}
-      {!!done.length && (
-        <details className="done-box">
-          <summary className="small muted">이룬 목표 {done.length}개</summary>
-          {done.map((g) => <p key={g.id} className="small">{g.title}</p>)}
-        </details>
-      )}
     </div>
+  )
+}
+
+function GoalFocus({ goal, nearest, weekDone, onChange, onDelete }) {
+  const { uid, notify, award } = useApp()
+  const p = goalPace(goal)
+  const pct = Math.round(p.progress * 100)
+  const perWeek = goal.routine?.perWeek ?? null
+
+  async function toggle(m) {
+    const milestones = goal.milestones.map((x) => (x.id === m.id ? { ...x, done: !x.done } : x))
+    const allDone = milestones.every((x) => x.done)
+    try {
+      const row = await db.updateGoal(uid, goal.id, { milestones, status: allDone ? 'done' : 'active' })
+      onChange(row)
+      if (!m.done) await award(allDone ? XP.quest * 6 : XP.quest * 2, allDone ? '목표 달성' : '단계 하나 완료')
+    } catch (err) { notify(err.message) }
+  }
+  async function remove() {
+    if (!confirm(`'${goal.title}' 목표를 지울까요?`)) return
+    try { await db.deleteGoal(uid, goal.id); onDelete() } catch (err) { notify(err.message) }
+  }
+
+  return (
+    <Section strong label={nearest ? '가장 가까운 목표' : '보고 있는 목표'} className="v-gap26" aria-label={goal.title}
+      aside={<span className="v-mono" style={{ color: 'var(--accent-text)' }}>{p.daysLeft >= 0 ? `D-${p.daysLeft}` : `${-p.daysLeft}일 지남`}</span>}>
+      <p className="v-goal-title">{goal.title}</p>
+      <div className="v-goal-hero">
+        <div className="big">{pct}<small>%</small></div>
+        <div className="week">{perWeek ? '이번 주 몫' : '이번 주 한 일'}<br /><span className="v-mono">{perWeek ? `${weekDone} / ${perWeek}` : weekDone}</span></div>
+      </div>
+      <div style={{ marginTop: 14 }}><ProgressRule value={p.progress} large label={`진행률 ${pct}%`} /></div>
+      <div className="v-goal-dates v-mono"><span>{md(goal.created_at?.slice(0, 10) ?? today())} 시작</span><span>{md(goal.deadline)} 마감</span></div>
+      <p className="v-caption" style={{ marginTop: 12 }}>{paceNote(p)}</p>
+
+      {!!goal.milestones?.length && (
+        <>
+          <div className="v-label" style={{ marginTop: 22 }}><span>단계</span><span className="v-mono">{p.doneCount} / {p.total}</span></div>
+          <ul className="v-list" style={{ marginTop: 6, borderTop: '1px solid var(--rule)' }}>
+            {goal.milestones.map((m) => (
+              <TaskRow key={m.id} id={`ms-${m.id}`} checked={m.done} onToggle={() => toggle(m)} title={m.title}
+                tag={!m.done && m.due < today() ? '지남' : null} value={md(m.due)} />
+            ))}
+          </ul>
+        </>
+      )}
+      {(goal.routine?.title || goal.why) && (
+        <p className="v-caption" style={{ marginTop: 10 }}>
+          {goal.routine?.title && <>반복 습관 · {goal.routine.title}{perWeek ? ` (주 ${perWeek}번)` : ''}</>}
+          {goal.routine?.title && goal.why && <br />}
+          {goal.why && <>이유 · {goal.why}</>}
+        </p>
+      )}
+      <button type="button" className="v-link" style={{ color: 'var(--ink-muted)' }} onClick={remove}>이 목표 지우기</button>
+    </Section>
   )
 }
 
@@ -190,54 +287,5 @@ export function GoalForm({ onSaved, onCancel, cancelLabel = '취소' }) {
         <button className="btn primary grow" disabled={!title.trim()}>다음: 단계 나누기</button>
       </div>
     </form>
-  )
-}
-
-function GoalCard({ goal, onChange, onDelete }) {
-  const { uid, notify, award } = useApp()
-  const p = goalPace(goal)
-  const pace = PACE_LABEL[p.status]
-
-  async function toggle(m) {
-    const milestones = goal.milestones.map((x) => (x.id === m.id ? { ...x, done: !x.done } : x))
-    const allDone = milestones.every((x) => x.done)
-    try {
-      const row = await db.updateGoal(uid, goal.id, { milestones, status: allDone ? 'done' : 'active' })
-      onChange(row)
-      if (!m.done) await award(allDone ? XP.quest * 6 : XP.quest * 2, allDone ? '목표 달성' : '단계 하나 완료')
-    } catch (err) { notify(err.message) }
-  }
-  async function remove() {
-    if (!confirm(`'${goal.title}' 목표를 지울까요?`)) return
-    try { await db.deleteGoal(uid, goal.id); onDelete() } catch (err) { notify(err.message) }
-  }
-
-  return (
-    <article className="card goal">
-      <header className="row between">
-        <h2 className="goal-title">{goal.title}</h2>
-        <span className={`pill pace-${pace.cls}`}>{pace.label}</span>
-      </header>
-      <p className="small muted num">
-        {p.daysLeft >= 0 ? `D-${p.daysLeft}` : `마감 ${-p.daysLeft}일 지남`} · {prettyDate(goal.deadline)} · 단계 {p.doneCount}/{p.total}
-      </p>
-      <div className="bar goal-bar" role="img" aria-label={`진도 ${Math.round(p.progress * 100)}%, 기간 ${Math.round(p.elapsed * 100)}% 지남`}>
-        <span style={{ width: `${p.progress * 100}%` }} />
-        <i className="time-mark" style={{ left: `${p.elapsed * 100}%` }} />
-      </div>
-      <p className="fineprint">막대는 진도, 세로선은 지금까지 지난 기간이에요.</p>
-      <ul className="ms-list">
-        {goal.milestones.map((m) => (
-          <li key={m.id} className={m.done ? 'done' : m.due < today() ? 'late' : ''}>
-            <button className={`check${m.done ? ' on' : ''}`} aria-label={`${m.title} ${m.done ? '완료 취소' : '완료'}`} onClick={() => toggle(m)} />
-            <span className="grow">{m.title}</span>
-            <span className="small muted num">~{m.due.slice(5).replace('-', '/')}</span>
-          </li>
-        ))}
-      </ul>
-      {goal.routine?.title && <p className="small">반복 습관 · {goal.routine.title}</p>}
-      {goal.why && <p className="small muted">왜: {goal.why}</p>}
-      <button className="btn ghost small" onClick={remove}>목표 지우기</button>
-    </article>
   )
 }

@@ -360,7 +360,7 @@ function CheckinScreen({ onDone, onSkip, isRedo }) {
     try {
       const mood = MOODS.find((m) => m.key === pick).mood
       // 심박 원본은 이 기기에만 남기고, 서버에는 AP 와 기분 단계만 보내요
-      if (hr) device.addHeartRate(uid, date, hr)
+      if (hr && device.prefs(uid).keepHR) device.addHeartRate(uid, date, hr)
       device.saveSurvey(uid, date, { mood: pick })
       const row = await db.saveCheckin(uid, { date, ap, mood })
       const prev = await db.getMyStatus(uid)

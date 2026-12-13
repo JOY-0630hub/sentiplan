@@ -57,6 +57,10 @@ export const device = {
     write(uid, 'reviews', [review, ...read(uid, 'reviews', []).filter((r) => r.week !== review.week)].slice(0, 52))
   },
 
+  // 개인정보 스위치 (설정 화면)
+  prefs: (uid) => ({ keepHR: true, diaryToPlan: true, shareReview: false, ...read(uid, 'prefs', {}) }),
+  setPrefs(uid, patch) { write(uid, 'prefs', { ...device.prefs(uid), ...patch }) },
+
   exportAll(uid) {
     return {
       diary: read(uid, 'diary', []),
