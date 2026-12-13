@@ -19,7 +19,7 @@ export default function DiaryPage() {
         <button className={mode === 'purify' ? 'on' : ''} onClick={() => setMode('purify')}>감정 정화</button>
       </div>
       {mode === 'write' ? <Write /> : <Purify />}
-      <p className="fineprint">🔒 일기는 이 기기에만 저장돼요. AI 회고를 누를 때만 분석을 위해 잠깐 보내요.</p>
+      <p className="fineprint">일기는 이 기기에만 저장돼요. AI 회고를 누를 때만 분석을 위해 잠깐 보내요.</p>
     </div>
   )
 }
@@ -130,7 +130,7 @@ function Write() {
                 {result.feedback && <p className="ai-feedback">{result.feedback}</p>}
                 <p className="muted small">정답은 없어요. 떠오르는 대로 답해 보세요.</p>
                 {result.questions.map((q, i) => (
-                  <label key={q} className="reflect">💭 {q}
+                  <label key={q} className="reflect">{q}
                     <textarea rows={2} value={answers[i] ?? ''} onChange={(e) => setAnswers({ ...answers, [i]: e.target.value })} />
                   </label>
                 ))}
@@ -153,7 +153,7 @@ function Write() {
             {e.selfNote && <p className="small">나에게 · {e.selfNote}</p>}
             {e.feedback && <p className="small ai-feedback">{e.feedback}</p>}
             {e.reflections.map((r) => (
-              <p key={r.q} className="small"><span className="muted">💭 {r.q}</span><br />{r.a}</p>
+              <p key={r.q} className="small"><span className="muted">{r.q}</span><br />{r.a}</p>
             ))}
             <button className="btn ghost small" onClick={() => remove(e.id)}>삭제</button>
           </article>
@@ -184,7 +184,7 @@ function Purify() {
       <textarea rows={6} value={text} aria-label="흘려보낼 감정" className={phase === 'flowing' ? 'flow-away' : ''}
         onChange={(e) => { setText(e.target.value); setPhase('idle') }}
         placeholder="화나는 일, 억울한 일, 불안한 마음…" disabled={phase === 'flowing'} />
-      <button className="btn primary" onClick={release} disabled={!text.trim() || phase === 'flowing'}>🌊 흘려보내기</button>
+      <button className="btn primary" onClick={release} disabled={!text.trim() || phase === 'flowing'}>흘려보내기</button>
       {phase === 'done' && <p className="hint">잘 흘려보냈어요. 지금 마음은 조금 가벼워졌나요?</p>}
     </section>
   )

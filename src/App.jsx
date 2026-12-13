@@ -8,13 +8,14 @@ import GrowthPage from './pages/GrowthPage'
 import FriendsPage from './pages/FriendsPage'
 import SettingsPage from './pages/SettingsPage'
 import GoalsPage, { GoalForm } from './pages/GoalsPage'
+import { Icon } from './Icons'
 
 const TABS = [
-  { id: 'today', label: '오늘', icon: '🗓️', Page: TodayPage },
-  { id: 'goals', label: '목표', icon: '🎯', Page: GoalsPage },
-  { id: 'diary', label: '다이어리', icon: '📔', Page: DiaryPage },
-  { id: 'growth', label: '성장', icon: '🌱', Page: GrowthPage },
-  { id: 'friends', label: '친구', icon: '🫶', Page: FriendsPage },
+  { id: 'today', label: '오늘', icon: 'today', Page: TodayPage },
+  { id: 'goals', label: '목표', icon: 'goals', Page: GoalsPage },
+  { id: 'diary', label: '다이어리', icon: 'diary', Page: DiaryPage },
+  { id: 'growth', label: '성장', icon: 'growth', Page: GrowthPage },
+  { id: 'friends', label: '친구', icon: 'friends', Page: FriendsPage },
 ]
 const PAGES = { ...Object.fromEntries(TABS.map((t) => [t.id, t.Page])), settings: SettingsPage }
 
@@ -120,11 +121,10 @@ export default function App() {
     return (
       <AppContext.Provider value={ctx}>
         <div className="shell">
-          <header className="topbar"><span className="brand">Sentiplan<span className="spark">✦</span></span></header>
+          <header className="topbar"><span className="brand">센티플랜</span></header>
           <main className="content stack">
             <section className="card stack">
-              <p className="eyebrow">센티플랜은 이렇게 써요</p>
-              <h2>컨디션에 맞춰 하루 양을 정하는 플래너</h2>
+              <h2>컨디션만큼 하루를 담는 플래너</h2>
               <ol className="intro-steps small">
                 <li><strong>아침 1분</strong> · 오늘 일정을 적고, 심박과 기분으로 컨디션(AP)을 재요.</li>
                 <li><strong>오늘 계획</strong> · 컨디션만큼만 일을 담고, 목표를 위한 한 걸음을 끼워 넣어요.</li>
@@ -145,10 +145,10 @@ export default function App() {
     <AppContext.Provider value={ctx}>
       <div className="shell">
         <header className="topbar">
-          <span className="brand">Sentiplan<span className="spark">✦</span></span>
+          <span className="brand">센티플랜</span>
           <span className="row">
-            {isDemo && <span className="pill pill-warn">데모 모드</span>}
-            <button className={`icon-btn${tab === 'settings' ? ' on' : ''}`} aria-label="설정" onClick={() => setTab('settings')}>⚙️</button>
+            {isDemo && <span className="demo-tag">데모 모드</span>}
+            <button className={`icon-btn${tab === 'settings' ? ' on' : ''}`} aria-label="설정" onClick={() => setTab('settings')}><Icon name="settings" /></button>
           </span>
         </header>
         <main className="content">
@@ -157,7 +157,7 @@ export default function App() {
         <nav className="tabbar" aria-label="메뉴">
           {TABS.map((t) => (
             <button key={t.id} className={t.id === tab ? 'active' : ''} aria-current={t.id === tab ? 'page' : undefined} onClick={() => setTab(t.id)}>
-              <span aria-hidden>{t.icon}</span>
+              <Icon name={t.icon} />
               {t.label}
             </button>
           ))}

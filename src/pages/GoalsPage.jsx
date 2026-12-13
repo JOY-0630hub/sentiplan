@@ -44,7 +44,7 @@ export default function GoalsPage() {
       {!!done.length && (
         <details className="done-box">
           <summary className="small muted">이룬 목표 {done.length}개</summary>
-          {done.map((g) => <p key={g.id} className="small">🏁 {g.title}</p>)}
+          {done.map((g) => <p key={g.id} className="small">{g.title}</p>)}
         </details>
       )}
     </div>
@@ -155,7 +155,7 @@ export function GoalForm({ onSaved, onCancel, cancelLabel = '취소' }) {
         {checks && (
           <div className="ai-diff stack">
             <p className="eyebrow">스스로 점검</p>
-            {checks.length ? checks.map((q) => <p key={q} className="small">💭 {q}</p>) : <p className="small">탄탄해 보여요.</p>}
+            {checks.length ? checks.map((q) => <p key={q} className="small q">{q}</p>) : <p className="small">탄탄해 보여요.</p>}
           </div>
         )}
 
@@ -204,7 +204,7 @@ function GoalCard({ goal, onChange, onDelete }) {
     try {
       const row = await db.updateGoal(uid, goal.id, { milestones, status: allDone ? 'done' : 'active' })
       onChange(row)
-      if (!m.done) await award(allDone ? XP.quest * 6 : XP.quest * 2, allDone ? '목표 달성! 🎉' : '단계 하나 완료')
+      if (!m.done) await award(allDone ? XP.quest * 6 : XP.quest * 2, allDone ? '목표 달성' : '단계 하나 완료')
     } catch (err) { notify(err.message) }
   }
   async function remove() {

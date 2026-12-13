@@ -177,7 +177,7 @@ function PlanReview({ date, checkin, tasks, goals, onApplied, onSkip }) {
               <li key={i}>
                 <input type="checkbox" checked={!!pick[i]} aria-label={`${t.title} 오늘 계획에 넣기`} onChange={(e) => setPick({ ...pick, [i]: e.target.checked })} />
                 <span className="grow">{t.title}
-                  <br /><span className="small muted">{goalName[t.goal_id] ? `🎯 ${goalName[t.goal_id]} · ` : ''}{t.minutes ? `${t.minutes}분 · ` : ''}{t.reason}</span>
+                  <br /><span className="small muted">{goalName[t.goal_id] ? `${goalName[t.goal_id]} · ` : ''}{t.minutes ? `${t.minutes}분 · ` : ''}{t.reason}</span>
                 </span>
                 <span className={`cost diff d${t.difficulty} num`}>{DIFFICULTY[t.difficulty].cost}</span>
               </li>
@@ -345,7 +345,7 @@ function SelfPlan({ level, date, checkin, tasks, setTasks, goals, onApplied, onS
       {questions && (
         <div className="ai-diff stack">
           <p className="eyebrow">스스로 점검</p>
-          {questions.length ? questions.map((q) => <p key={q} className="small">💭 {q}</p>) : <p className="small">걸리는 점이 없어요. 그대로 가도 좋아요.</p>}
+          {questions.length ? questions.map((q) => <p key={q} className="small q">{q}</p>) : <p className="small">걸리는 점이 없어요. 그대로 가도 좋아요.</p>}
         </div>
       )}
 
@@ -416,7 +416,7 @@ function CheckinCard({ onDone, onBack, isRedo }) {
         {onBack && <button type="button" className="btn" onClick={onBack}>이전</button>}
         <button className="btn primary grow" disabled={busy}>{busy ? '분석 중…' : '컨디션 저장하고 계획 받기'}</button>
       </div>
-      <p className="fineprint">🔒 심박수와 설문 원본은 이 기기에서만 분석돼요.</p>
+      <p className="fineprint">심박수와 설문 원본은 이 기기에서만 분석돼요.</p>
     </form>
   )
 }
@@ -535,7 +535,7 @@ function AddTask({ setTasks, goals = [] }) {
       {!!goals.length && (
         <select value={goalId} onChange={(e) => setGoalId(e.target.value)} aria-label="연결할 목표">
           <option value="">목표 없음</option>
-          {goals.map((g) => <option key={g.id} value={g.id}>🎯 {g.title.slice(0, 12)}</option>)}
+          {goals.map((g) => <option key={g.id} value={g.id}>목표: {g.title.slice(0, 12)}</option>)}
         </select>
       )}
       <button className="btn primary">추가</button>
@@ -578,7 +578,7 @@ function TodayPlan({ date, checkin, tasks, setTasks, goals, onRedo, onReplan }) 
     <div className="stack">
       <section className="energy" aria-label="오늘의 에너지">
         <div className="row between">
-          <p className="small muted">{prettyDate(date)} · {lvl.emoji} {lvl.label}</p>
+          <p className="small muted">{prettyDate(date)} · {lvl.label}</p>
           <button className="link-btn" onClick={onRedo}>다시 체크인</button>
         </div>
         <div className="energy-row">
@@ -624,7 +624,7 @@ function TodayPlan({ date, checkin, tasks, setTasks, goals, onRedo, onReplan }) 
           <p className="small now-meta">
             <span className={`diff d${now.difficulty}`}>{DIFFICULTY[now.difficulty].label}</span> · 배터리 {DIFFICULTY[now.difficulty].cost} AP
             {now.minutes && ` · ${now.minutes}분`}
-            {now.goal_id && goalName[now.goal_id] && ` · 🎯 ${goalName[now.goal_id]}`}
+            {now.goal_id && goalName[now.goal_id] && ` · ${goalName[now.goal_id]}`}
             {now.due_date < date && ' · 이어서 하는 일'}
           </p>
           {!isSelf && <p className="small now-why">{why(now) ?? lvl.message}</p>}
@@ -673,7 +673,7 @@ function TaskList({ setTasks, plan, soft, goals = [], reasons = {} }) {
   return (
     <ul className="line-list">
       {plan.map((t) => {
-        const sub = [t.goal_id && goalName[t.goal_id] && `🎯 ${goalName[t.goal_id]}`, t.minutes && `${t.minutes}분`, t.reason || reasons[t.id]].filter(Boolean).join(' · ')
+        const sub = [t.goal_id && goalName[t.goal_id] && goalName[t.goal_id], t.minutes && `${t.minutes}분`, t.reason || reasons[t.id]].filter(Boolean).join(' · ')
         return (
           <li key={t.id} className={soft ? 'soft' : ''}>
             <button className="check" aria-label={`${t.title} 완료`} onClick={() => complete(t)} />

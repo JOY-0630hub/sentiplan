@@ -78,7 +78,7 @@ export default function FriendsPage() {
         </div>
         <label className="toggle">
           <input type="checkbox" checked={status.resting} onChange={(e) => saveStatus({ resting: e.target.checked })} />
-          💤 오늘은 쉬어가요 (친구에게 휴식을 공유해요)
+          오늘은 쉬어가요 (친구에게 휴식을 공유해요)
         </label>
         <div className="row">
           <input value={status.message ?? ''} maxLength={60} placeholder="한 줄 메시지 (선택)"
@@ -109,7 +109,7 @@ export default function FriendsPage() {
                   <li key={f.id}>
                     <div className="wx-big">{w?.emoji ?? '❔'}</div>
                     <div className="grow">
-                      <strong>{f.nickname}</strong> {f.status?.resting && <span className="pill pill-rest">💤 쉬는 중</span>}
+                      <strong>{f.nickname}</strong> {f.status?.resting && <span className="pill pill-rest">쉬는 중</span>}
                       <div className="small muted">{f.status?.message || (w ? w.label : '아직 공유 전')}</div>
                       <div className="cheers">
                         {CHEERS.map((c) => <button key={c} onClick={() => cheer(f, c)} aria-label={`${c} 응원`}>{c}</button>)}

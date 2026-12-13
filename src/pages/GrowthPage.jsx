@@ -32,7 +32,7 @@ export default function GrowthPage() {
     try {
       const row = await db.updateQuest(uid, q.id, { progress: q.progress + 1 })
       setQuests(quests.map((x) => (x.id === q.id ? row : x)))
-      await award(XP.quest, row.progress >= row.target ? '퀘스트 완료! 🎉' : '퀘스트 한 걸음')
+      await award(XP.quest, row.progress >= row.target ? '퀘스트 완료' : '퀘스트 한 걸음')
     } catch (err) { notify(err.message) }
   }
   async function remove(q) {
@@ -83,7 +83,7 @@ export default function GrowthPage() {
           {quests.map((q) => (
             <li key={q.id}>
               <div className="grow">
-                <div>{q.title} {q.progress >= q.target && '🎉'}</div>
+                <div>{q.title} {q.progress >= q.target && '완료'}</div>
                 <div className="bar thin"><span style={{ width: `${(q.progress / q.target) * 100}%` }} /></div>
                 <div className="small muted num">{q.progress} / {q.target}</div>
               </div>
@@ -253,7 +253,7 @@ function WeeklyReview() {
               <p className="eyebrow">AI가 보탠 점</p>
               {saved.ai.noticed && <p className="small">{saved.ai.noticed}</p>}
               {saved.ai.suggestion && <p className="small">실험해 볼 것 · {saved.ai.suggestion}</p>}
-              {saved.ai.question && <p className="small">💭 {saved.ai.question}</p>}
+              {saved.ai.question && <p className="small q">{saved.ai.question}</p>}
             </div>
           ) : (
             <>
