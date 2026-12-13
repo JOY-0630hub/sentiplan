@@ -14,3 +14,10 @@ export function prettyDate(iso) {
   const w = '일월화수목금토'[date.getDay()]
   return `${m}월 ${d}일 (${w})`
 }
+
+// v5 머리말: "12월 14일 월요일"
+export function longDate(iso) {
+  const [y, m, d] = iso.split('-').map(Number)
+  const w = '일월화수목금토'[new Date(y, m - 1, d).getDay()]
+  return `${m}월 ${d}일 ${w}요일`
+}

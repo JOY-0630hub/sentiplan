@@ -107,3 +107,51 @@ export const WEATHER = {
 export function weatherFromMood(mood) {
   return ['storm', 'rainy', 'cloudy', 'partly', 'sunny'][mood - 1] ?? 'cloudy'
 }
+
+// ─────────────────────────────────────────────────────────────
+// v5 체크인 (HANDOFF 6장): 기준값 66 + 기분 한 가지
+//   심박 기준선(최근 7일, 3일 이상)이 있으면 기준값을 조금 조정해요.
+//   높으면 1bpm 당 −1 (최대 −10), 낮으면 1bpm 당 +1 (최대 +4)
+// ─────────────────────────────────────────────────────────────
+export const AP_BASE = 66
+export const MOODS = [
+  { key: 'great', label: '가뿐해요', short: '가뿐함', d: 14, mood: 5 },
+  { key: 'ok', label: '괜찮아요', short: '괜찮음', d: 6, mood: 4 },
+  { key: 'meh', label: '그저 그래요', short: '그저 그럼', d: 0, mood: 3 },
+  { key: 'tired', label: '조금 지쳤어요', short: '조금 지침', d: -4, mood: 2 },
+  { key: 'drained', label: '많이 힘들어요', short: '많이 힘듦', d: -14, mood: 1 },
+]
+export const moodByLevel = (n) => MOODS.find((m) => m.mood === n) ?? null
+export const fmtDelta = (d) => (d > 0 ? `+${d}` : d < 0 ? `−${Math.abs(d)}` : '±0')
+
+export function hrAdjust(bpm, baseline) {
+  if (!bpm || !baseline) return 0
+  const diff = Math.round(bpm - baseline)
+  return diff > 0 ? -Math.min(10, diff) : Math.min(4, -diff)
+}
+
+export function checkinAP(moodKey, bpm, baseline) {
+  const m = MOODS.find((x) => x.key === moodKey)
+  return Math.max(0, Math.min(100, AP_BASE + hrAdjust(bpm, baseline) + (m?.d ?? 0)))
+}
+
+export function hrNoteFor(bpm, baseline) {
+  if (!bpm) return '워치 값을 넣거나, 15초 동안 맥박을 직접 재 보세요. 없어도 괜찮아요.'
+  if (!baseline) return '사흘 넘게 재면 평소 아침 심박과 비교해 드려요.'
+  const b = Math.round(baseline)
+  const diff = Math.round(bpm - baseline)
+  if (diff >= 3) return `평소 아침 심박 ${b}보다 ${diff} 높아요. 잠이 조금 부족했을 수 있어요.`
+  if (diff <= -3) return `평소 아침 심박 ${b}보다 ${-diff} 낮아요. 몸이 잘 쉬었어요.`
+  return `평소 아침 심박 ${b}과 비슷해요.`
+}
+
+// 오늘 화면 제목: 컨디션 단계별 두 줄
+export function headlineFor(ap) {
+  const k = apLevel(ap).key
+  if (k === 'high') return ['오늘은 가뿐하게,', '하고 싶던 일 먼저.']
+  if (k === 'mid') return ['오늘은 천천히,', '하나씩 확실하게.']
+  return ['오늘은 쉬어 가며,', '작은 것 하나만.']
+}
+
+export const minutesOf = (t) => t.minutes ?? { 1: 10, 2: 25, 3: 50 }[t.difficulty] ?? 25
+export const RECOVERY_AP = 6
