@@ -32,7 +32,7 @@ export default function GoalsPage() {
       {!active.length && !adding && (
         <section className="card empty-goal">
           <p>아직 목표가 없어요.</p>
-          <p className="small muted">3개월, 6개월 뒤에 이루고 싶은 것을 적으면 AI가 단계로 나누고, 매일 아침 오늘 할 몫을 일정에 끼워 넣어 줘요.</p>
+          <p className="small muted">3개월, 6개월 뒤에 이루고 싶은 것을 적고 단계로 나눠 두면, 매일 아침 컨디션에 맞춰 오늘 할 몫을 챙겨 줘요.</p>
           <button className="btn primary" onClick={() => setAdding(true)}>첫 목표 정하기</button>
         </section>
       )}
@@ -53,6 +53,13 @@ export default function GoalsPage() {
 
 const plusDays = (n) => today(n)
 
+// 오늘부터 마감일까지를 n 칸으로 나눈 날짜들 (마지막 칸은 마감 7일 전, 기간이 짧으면 마감일)
+export function spreadDues(deadline, n) {
+  const span = Math.max(1, Math.round((new Date(deadline) - new Date(today())) / 864e5))
+  const end = span > 21 ? span - 7 : span
+  return Array.from({ length: n }, (_, i) => today(Math.max(1, Math.round((end * (i + 1)) / n))))
+}
+
 // 목표 입력 → AI 가 단계로 쪼갬 → 확인·수정 후 저장
 export function GoalForm({ onSaved, onCancel, cancelLabel = '취소' }) {
   const { uid, profile, notify } = useApp()
@@ -71,8 +78,8 @@ export function GoalForm({ onSaved, onCancel, cancelLabel = '취소' }) {
     e.preventDefault()
     if (!title.trim()) return
     if (deadline <= today()) return notify('마감일은 오늘 이후로 정해 주세요')
-    const blank = () => ({ id: crypto.randomUUID(), title: '', due: deadline, done: false })
-    setDraft({ milestones: [blank(), blank(), blank()], routine: { title: '', minutes: 30, perWeek: 5 } })
+    // 단계 마감일은 오늘~마감일 사이에 고르게 나눠 두고, 마지막 단계는 마감 1주 전으로 여유를 둬요.
+    setDraft({ milestones: spreadDues(deadline, 3).map((due) => ({ id: crypto.randomUUID(), title: '', due, done: false })), routine: { title: '', minutes: 30, perWeek: 5 } })
   }
 
   async function askAI() {
@@ -99,7 +106,7 @@ export function GoalForm({ onSaved, onCancel, cancelLabel = '취소' }) {
         milestones: draft.milestones.filter((m) => m.title.trim()).sort((a, b) => a.due.localeCompare(b.due)),
         routine: draft.routine?.title.trim() ? draft.routine : null,
       })
-      notify('목표를 세웠어요. 내일 아침부터 계획에 반영돼요.')
+      notify('목표를 세웠어요. 오늘 아침 계획부터 반영돼요.')
       onSaved(row)
     } catch (err) { notify(err.message) } finally { setBusy(false) }
   }
@@ -124,7 +131,7 @@ export function GoalForm({ onSaved, onCancel, cancelLabel = '취소' }) {
             </li>
           ))}
         </ol>
-        <button className="link-btn" onClick={() => setDraft({ ...draft, milestones: [...draft.milestones, { id: crypto.randomUUID(), title: '', due: deadline, done: false }] })}>+ 단계 추가</button>
+        <button className="link-btn" onClick={() => setDraft({ ...draft, milestones: [...draft.milestones, { id: crypto.randomUUID(), title: '', due: spreadDues(deadline, draft.milestones.length + 1).at(-1), done: false }] })}>+ 단계 추가</button>
         <label>반복 습관 (아침 계획 때 챙길 작은 행동)
           <input value={draft.routine.title} maxLength={40} placeholder="예: 단어 20개"
             onChange={(e) => setDraft({ ...draft, routine: { ...draft.routine, title: e.target.value } })} />

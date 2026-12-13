@@ -65,13 +65,14 @@ export const DIFFICULTY = {
 }
 
 // 오늘 AP 에 맞춰 일정 정렬 + 추천 표시
-export function planTasks(tasks, ap) {
+// budget: 목표 한 걸음 몫을 떼어 둘 때처럼 AP 일부만 쓰고 싶으면 따로 줘요.
+export function planTasks(tasks, ap, budgetAP = ap) {
   const lvl = apLevel(ap).key
   const order = lvl === 'high' ? [3, 2, 1] : lvl === 'mid' ? [2, 1, 3] : [1, 2, 3]
   const open = tasks
     .filter((t) => !t.done)
     .sort((a, b) => order.indexOf(a.difficulty) - order.indexOf(b.difficulty))
-  let budget = ap
+  let budget = budgetAP
   const plan = open.map((t) => {
     const cost = DIFFICULTY[t.difficulty].cost
     const tooHardToday = lvl === 'low' && t.difficulty === 3

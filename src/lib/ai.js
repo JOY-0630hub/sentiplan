@@ -100,15 +100,17 @@ export async function makeDailyPlan({ date, checkin, tasks, goals, activity, yes
       }
     } catch (e) { console.warn('AI plan fallback:', e.message) }
   }
-  return rulePlan({ checkin, open, snap, lvl })
+  return rulePlan({ checkin, open, snap, lvl, yesterdayHint })
 }
 
-function rulePlan({ checkin, open, snap, lvl }) {
-  const { plan } = planTasks(open, checkin.ap)
-  let budget = checkin.ap - plan.filter((t) => t.recommended).reduce((s, t) => s + DIFFICULTY[t.difficulty].cost, 0)
+function rulePlan({ checkin, open, snap, lvl, yesterdayHint }) {
   const pri = { behind: 0, on_track: 1, ahead: 2 }
   const ranked = [...snap].filter((g) => g.status !== 'done').sort((a, b) => pri[a.status] - pri[b.status] || a.daysLeft - b.daysLeft)
   const already = new Set(open.map((t) => t.goal_id).filter(Boolean))
+  // 컨디션이 낮은 날에도 목표가 통째로 빠지지 않게, 가벼운 한 걸음(10 AP) 몫을 먼저 떼어 둬요.
+  const reserve = ranked.some((g) => !already.has(g.id)) ? DIFFICULTY[1].cost : 0
+  const { plan } = planTasks(open, checkin.ap, Math.max(0, checkin.ap - reserve))
+  let budget = checkin.ap - plan.filter((t) => t.recommended).reduce((s, t) => s + DIFFICULTY[t.difficulty].cost, 0)
   const new_tasks = []
   for (const g of ranked) {
     if (new_tasks.length >= (lvl.key === 'low' ? 1 : 2) || already.has(g.id)) continue
@@ -124,7 +126,7 @@ function rulePlan({ checkin, open, snap, lvl }) {
   }
   return {
     source: 'rule',
-    greeting: lvl.message,
+    greeting: yesterdayHint ? `${lvl.message} 어젯밤 기록: ${yesterdayHint}` : lvl.message,
     today: plan.filter((t) => t.recommended).map((t) => ({ task_id: t.id, reason: t.due_date < today() ? '어제에서 이어짐' : '오늘 컨디션에 맞음' })),
     postpone: plan.filter((t) => !t.recommended).map((t) => ({ task_id: t.id, reason: '오늘 에너지를 넘어서요' })),
     new_tasks,

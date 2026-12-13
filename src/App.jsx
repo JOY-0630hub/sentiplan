@@ -122,8 +122,17 @@ export default function App() {
         <div className="shell">
           <header className="topbar"><span className="brand">Sentiplan<span className="spark">✦</span></span></header>
           <main className="content stack">
+            <section className="card stack">
+              <p className="eyebrow">센티플랜은 이렇게 써요</p>
+              <h2>컨디션에 맞춰 하루 양을 정하는 플래너</h2>
+              <ol className="intro-steps small">
+                <li><strong>아침 1분</strong> · 오늘 일정을 적고, 심박과 기분으로 컨디션(AP)을 재요.</li>
+                <li><strong>오늘 계획</strong> · 컨디션만큼만 일을 담고, 목표를 위한 한 걸음을 끼워 넣어요.</li>
+                <li><strong>저녁 일기</strong> · 감정을 적어 두면 다음 날 아침 계획에 반영돼요.</li>
+              </ol>
+            </section>
             <h1 className="page-title">먼저, 이루고 싶은 목표 하나</h1>
-            <p className="muted">3개월이나 6개월 뒤에 이루고 싶은 것을 적어 주세요. 먼저 직접 단계로 나눠 보고, 필요하면 AI 안과 비교해요. 매일 아침 컨디션에 맞춰 오늘 할 몫을 챙길 수 있어요.</p>
+            <p className="muted">3개월이나 6개월 뒤에 이루고 싶은 것을 적어 주세요. 먼저 직접 단계로 나눠 보고, 필요하면 AI 안과 비교해요.</p>
             <GoalForm cancelLabel="나중에 할게요" onSaved={finishOnboarding} onCancel={finishOnboarding} />
           </main>
           {toast && <div className="toast" key={toast.id} role="status">{toast.text}</div>}

@@ -395,8 +395,9 @@ function CheckinCard({ onDone, onBack, isRedo }) {
       <label>
         기상 직후 심박수 (bpm, 선택)
         <input type="number" inputMode="numeric" min={35} max={150} value={bpm}
-          onChange={(e) => setBpm(e.target.value)} placeholder="스마트워치나 맥박 측정 앱 값을 입력" />
+          onChange={(e) => setBpm(e.target.value)} placeholder="워치 값을 넣거나 아래에서 직접 재요" />
       </label>
+      <PulseTap onResult={(v) => setBpm(String(v))} />
       {SURVEY.map((s) => (
         <fieldset key={s.id} className="likert">
           <legend>{s.q}</legend>
@@ -421,6 +422,54 @@ function CheckinCard({ onDone, onBack, isRedo }) {
 }
 
 
+
+// 워치가 없어도 심박을 잴 수 있게: 손목이나 목에 손가락을 대고 15초 동안 맥박마다 탭 → ×4
+const PULSE_SECONDS = 15
+function PulseTap({ onResult }) {
+  const [open, setOpen] = useState(false)
+  const [phase, setPhase] = useState('ready') // ready → counting → done
+  const [taps, setTaps] = useState(0)
+  const [left, setLeft] = useState(PULSE_SECONDS)
+  const [msg, setMsg] = useState('')
+
+  useEffect(() => {
+    if (phase !== 'counting') return
+    const started = Date.now()
+    const t = setInterval(() => {
+      const remain = PULSE_SECONDS - Math.floor((Date.now() - started) / 1000)
+      setLeft(Math.max(0, remain))
+      if (remain <= 0) { clearInterval(t); setPhase('done') }
+    }, 200)
+    return () => clearInterval(t)
+  }, [phase])
+
+  useEffect(() => {
+    if (phase !== 'done') return
+    const bpm = taps * (60 / PULSE_SECONDS)
+    if (bpm < 40 || bpm > 140) { setMsg(`${bpm}bpm은 너무 ${bpm < 40 ? '낮아요' : '높아요'}. 맥박이 잘 느껴지는 곳에서 다시 재 볼까요?`); return }
+    setMsg(`${bpm}bpm으로 넣었어요.`)
+    onResult(bpm)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase])
+
+  if (!open) return <button type="button" className="link-btn" onClick={() => setOpen(true)}>워치가 없나요? 15초 동안 맥박 직접 재기</button>
+  const tap = () => {
+    if (phase === 'ready') { setTaps(1); setLeft(PULSE_SECONDS); setMsg(''); setPhase('counting'); return }
+    if (phase === 'counting') setTaps((n) => n + 1)
+  }
+  return (
+    <div className="stack">
+      <p className="small muted">손목 안쪽이나 목 옆에 두 손가락을 대고, 맥박이 뛸 때마다 아래를 눌러 주세요. 첫 탭부터 {PULSE_SECONDS}초를 세요.</p>
+      <button type="button" className={`pulse-tap${phase === 'counting' ? ' on' : ''}`} onClick={tap} disabled={phase === 'done'}>
+        {phase === 'ready' && '첫 맥박에 누르면 시작'}
+        {phase === 'counting' && <><span className="num">{taps}</span>남은 시간 {left}초</>}
+        {phase === 'done' && <><span className="num">{taps * (60 / PULSE_SECONDS)}</span>bpm</>}
+      </button>
+      {msg && <p className="small" role="status">{msg}</p>}
+      {phase === 'done' && <button type="button" className="btn small" onClick={() => { setPhase('ready'); setTaps(0); setMsg('') }}>다시 재기</button>}
+    </div>
+  )
+}
 
 // 할 일 완료·미루기·지우기 (시안들도 같이 씀)
 function useTaskActions(setTasks) {
@@ -477,8 +526,9 @@ function AddTask({ setTasks, goals = [] }) {
     } catch (err) { notify(err.message) }
   }
   return (
-    <form className="row" onSubmit={add}>
-      <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="할 일 추가" aria-label="할 일 이름" maxLength={120} />
+    <form className="add-task" onSubmit={add}>
+      <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="할 일 추가 (예: 과제 보고서 초안)" aria-label="할 일 이름" maxLength={120} />
+      <div className="row">
       <select value={difficulty} onChange={(e) => setDifficulty(Number(e.target.value))} aria-label="난이도">
         {Object.entries(DIFFICULTY).map(([k, d]) => <option key={k} value={k}>{d.label}</option>)}
       </select>
@@ -489,6 +539,7 @@ function AddTask({ setTasks, goals = [] }) {
         </select>
       )}
       <button className="btn primary">추가</button>
+      </div>
     </form>
   )
 }
