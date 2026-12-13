@@ -9,7 +9,7 @@ import { makeDailyPlan } from '../lib/ai'
 import { aiLevel, LEVELS, selfCheckQuestions, costOf, weekStart } from '../lib/autonomy'
 import { XP } from '../lib/growth'
 import { goalPace, PACE_LABEL } from '../lib/goals'
-import { ScreenHeader, Headline, Section, APBattery, TaskRow, MoodOption, HeartLine } from '../ui'
+import { ScreenHeader, Headline, Section, APBattery, TaskRow, MoodOption, HeartLine, ProgressRule } from '../ui'
 
 export default function TodayPage() {
   const { uid, profile, notify, award } = useApp()
@@ -127,17 +127,20 @@ function PlanReview({ date, checkin, tasks, goals, onApplied, onSkip }) {
 
   if (!plan) {
     return (
-      <section className="card plan-loading">
-        <p className="now-title">AI가 오늘 계획을 짜는 중…</p>
+      <section className="v-plan plan-loading">
+        <h1 className="v-headline">AI가 오늘 계획을<br />짜고 있어요.</h1>
         <p className="small muted">컨디션 {checkin.ap} AP, 오늘 일정 {tasks.filter((t) => !t.done).length}개, 목표 {goals.filter((g) => g.status === 'active').length}개를 함께 보고 있어요.</p>
       </section>
     )
   }
 
   return (
-    <section className="card stack plan-review">
-      <p className="eyebrow">{plan.source === 'ai' ? 'AI 오늘 계획' : '오늘 계획 (기본 규칙, AI 연결 안 됨)'}</p>
-      <p className="plan-greeting">{plan.greeting}</p>
+    <section className="stack plan-review v-plan">
+      <h1 className="v-headline">이렇게 짜 봤어요.<br />고쳐도 돼요.</h1>
+      <div className="v-section strong">
+        <div className="v-label"><span>{plan.source === 'ai' ? 'AI 오늘 계획' : '오늘 계획 (기본 규칙, AI 연결 안 됨)'}</span></div>
+        <p className="v-body" style={{ marginTop: 8 }}>{plan.greeting}</p>
+      </div>
 
       {!!plan.today.length && (
         <>
@@ -259,13 +262,12 @@ function SelfPlan({ level, date, checkin, tasks, setTasks, goals, onApplied, onS
   }
 
   return (
-    <section className="card stack self-plan">
-      <p className="eyebrow">AI 도움 {level}단계 · {LEVELS[level].name}</p>
-      <h2>오늘 계획을 직접 짜 볼까요?</h2>
-      <div className="budget">
-        <div className="bar"><span style={{ width: `${Math.min(100, (planned / Math.max(1, checkin.ap)) * 100)}%`, background: over ? 'var(--danger)' : undefined }} /></div>
-        <p className="small muted num">계획 {planned} / 오늘 컨디션 {checkin.ap} AP{over ? ' · 조금 많아요' : ''}</p>
-      </div>
+    <div className="stack self-plan v-plan">
+      <h1 className="v-headline">오늘 계획을<br />직접 짜 볼까요?</h1>
+      <Section strong label={`AI 도움 ${level}단계 · ${LEVELS[level].name}`} aside={<span className="v-mono" style={over ? { color: 'var(--accent-text)' } : undefined}>{planned} / {checkin.ap} AP</span>}>
+        <div style={{ marginTop: 12 }}><ProgressRule value={Math.min(1, planned / Math.max(1, checkin.ap))} label={`계획 ${planned} AP, 오늘 ${checkin.ap} AP`} /></div>
+        <p className="v-caption" style={{ marginTop: 8 }}>{over ? '오늘 힘보다 조금 많아요. 하나를 내일로 넘겨 볼까요?' : `${checkin.ap - planned} AP가 남아요.`}</p>
+      </Section>
       {(hint || weeklyFocus) && (
         <ul className="goal-notes small">
           {weeklyFocus && <li>이번 주 한 가지 · {weeklyFocus}</li>}
@@ -334,7 +336,7 @@ function SelfPlan({ level, date, checkin, tasks, setTasks, goals, onApplied, onS
         {onSkip && <button className="btn" onClick={onSkip} disabled={busy}>취소</button>}
         <button className="btn primary grow" onClick={confirm} disabled={busy || (!picked.length && !gp.length)}>이 계획으로 시작</button>
       </div>
-    </section>
+    </div>
   )
 }
 
@@ -588,8 +590,26 @@ function TodayPlan({ date, checkin, history, tasks, setTasks, goals, onRedo, onR
   const lowDay = avg != null ? checkin.ap < avg - 2 : apLevel(checkin.ap).key === 'low'
   if (lowDay) inToday = [...inToday.filter((t) => cost(t) < 12), ...inToday.filter((t) => cost(t) >= 12)]
 
+  // 계획 합계는 AP 를 넘지 않게 (내가 직접 짠 계획은 그대로 둬요)
+  if (ai?.author !== 'self') {
+    let room = checkin.ap - done.reduce((s, t) => s + cost(t), 0)
+    const keep = []
+    inToday.forEach((t) => { if (cost(t) <= room || !keep.length) { keep.push(t); room -= cost(t) } else later.unshift(t) })
+    inToday = keep
+  }
+
+  // 일기 → 오늘: 피곤·불안이 이틀 이어졌으면 첫 일은 15분 이하, 일 사이에 30분 빈칸
+  const prefs = device.prefs(uid)
+  const diary = device.listDiary(uid)
+  const heavy = (d) => diary.some((e) => e.date === d && (e.selfEmotions ?? []).some((f) => ['피곤함', '불안', '지침'].includes(f)))
+  const gentle = prefs.diaryToPlan && heavy(today(-1)) && heavy(today(-2))
+  const hint = prefs.diaryToPlan ? device.getHint(uid, today(-1)) : null
+
   const goalLinked = inToday.filter((t) => t.goal_id)
-  const focus = goalLinked.length ? goalLinked.reduce((a, b) => (cost(b) > cost(a) ? b : a)) : inToday[0] ?? later[0] ?? null
+  const light = inToday.filter((t) => minutesOf(t) <= 15)
+  const focus = gentle && light.length
+    ? (light.find((t) => t.goal_id) ?? light[0])
+    : goalLinked.length ? goalLinked.reduce((a, b) => (cost(b) > cost(a) ? b : a)) : inToday[0] ?? later[0] ?? null
   const budget = checkin.ap + (recDone ? RECOVERY_AP : 0)
   const used = [...inToday, ...done].reduce((s, t) => s + cost(t), 0)
   const no = history.filter((c) => c.date <= date).length || 1
@@ -638,6 +658,8 @@ function TodayPlan({ date, checkin, history, tasks, setTasks, goals, onRedo, onR
           <APBattery ap={checkin.ap} />
         </div>
         <p className="v-caption">{facts ? `${facts}. ` : ''}{reason}</p>
+        {gentle && <p className="v-caption v-diary-note">이틀 동안 일기에 피곤함이 보여서, 첫 일은 15분짜리로 골랐어요. 일 사이에 30분씩 쉬어 가요.</p>}
+        {!gentle && hint && <p className="v-caption v-diary-note">어젯밤 메모 · {hint}</p>}
       </Section>
 
       <Section label="지금 할 한 가지" mark aria-label="지금 할 한 가지">

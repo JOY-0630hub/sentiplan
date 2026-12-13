@@ -116,9 +116,9 @@ export function EmotionGrid({ options, selected, onToggle }) {
 
 export function StepTimeline({ steps, current, recommended, onPick }) {
   return (
-    <ol className="v-timeline" role="radiogroup">
+    <div className="v-timeline" role="radiogroup" aria-label="AI 도움 단계">
       {steps.map((s) => (
-        <li key={s.id}>
+        <div key={s.id}>
           <button type="button" role="radio" aria-checked={s.id === current} className={s.id === current ? 'on' : ''} onClick={() => onPick?.(s.id)}>
             <span className="node" />
             <span className="body">
@@ -127,9 +127,9 @@ export function StepTimeline({ steps, current, recommended, onPick }) {
             </span>
             <span className="v-mono tag">{s.id === current ? '사용 중' : s.id === recommended ? '추천' : ''}</span>
           </button>
-        </li>
+        </div>
       ))}
-    </ol>
+    </div>
   )
 }
 
