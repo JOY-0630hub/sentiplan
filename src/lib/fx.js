@@ -4,6 +4,7 @@ export const FX = {
   night: '달밤',
   day: '아침 달',
   clean: '산뜻',
+  clear: '맑음',
 }
 export const FX_DEFAULT = 'night'
 const KEY = 'sentiplan:fx'

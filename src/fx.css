@@ -177,3 +177,44 @@
 :root[data-fx='clean'][data-mood='low'] .now-card .btn.primary { background: #fff; color: #1e2124; }
 @keyframes dot-pulse { 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--glow) 10%, transparent); } }
 :root[data-fx='clean'] .moon-intro { background: #f4f5f7; }
+
+/* ── 맑음 테마: 오픈서베이(opensurvey.io/ko) 웹에서 뽑은 값 (2026-12-13) ──
+   바탕 #F3F7FF, 글자 #232C3E/#4B566E/#7B87A0, 행동 파랑 #0050FF, 보조 버튼 파랑 10%,
+   어두운 면 #232C3E, 둥글기 6·8·12px + 큰 버튼만 알약, 그림자 0 1px 6px / 0 2px 32px 아주 옅게 */
+:root[data-fx='clear'] {
+  --bg: #f3f7ff; --card: #ffffff; --tint: #e5ebf6; --line: #dce4f2; --cream: #eef3ff;
+  --ink: #232c3e; --navy: #232c3e; --muted: #7b87a0;
+  --action: #0050ff; --action-hover: #0043d6; --on-action: #fff;
+  --sky: #0050ff; --sky-ink: #0043d6; --good: #12a37a; --good-ink: #0b7a5b; --accent: #e8930c; --accent-ink: #9a5f05; --rest: #8f9bb3; --rest-ink: #5c6880;
+  --glow: #0050ff; --radius: 12px;
+  --shadow-soft: 0 1px 6px rgb(9 14 21 / 5%), 0 2px 32px rgb(9 14 21 / 7%);
+}
+:root[data-fx='clear'] body { background: radial-gradient(90% 40% at 50% 0%, #dce8ff, transparent 70%) no-repeat, var(--bg); }
+:root[data-fx='clear'] .card, :root[data-fx='clear'] .briefing, :root[data-fx='clear'] .week-moons { border-radius: 12px; box-shadow: var(--shadow-soft); }
+:root[data-fx='clear'] .page-title { font-size: 1.75rem; font-weight: 700; color: var(--ink); }
+:root[data-fx='clear'] .btn { border-radius: 8px; background: rgb(0 80 255 / 8%); color: #0043d6; }
+:root[data-fx='clear'] .btn.primary { background: var(--action); color: #fff; box-shadow: 0 4px 14px rgb(0 80 255 / 25%); }
+:root[data-fx='clear'] .btn.ghost { background: none; color: var(--muted); }
+:root[data-fx='clear'] .btn.danger { background: rgb(179 65 47 / 8%); color: var(--danger); }
+:root[data-fx='clear'] .fx-toggle { background: #fff; color: var(--ink); box-shadow: var(--shadow-soft); }
+:root[data-fx='clear'] .tabbar { left: 0; right: 0; bottom: 0; max-width: none; border-radius: 0; background: rgb(255 255 255 / 94%); box-shadow: 0 -1px 0 var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+:root[data-fx='clear'] .tabbar button { color: #a3adc2; }
+:root[data-fx='clear'] .tabbar button.active { color: var(--action); background: none; }
+:root[data-fx='clear'] .tabbar button.active svg { color: var(--action); }
+:root[data-fx='clear'] .shell { padding-bottom: 90px; }
+:root[data-fx='clear'] .week-moons .moon-lit { fill: #b9c8e6; }
+:root[data-fx='clear'] .week-moons li.on { background: rgb(0 80 255 / 8%); }
+:root[data-fx='clear'] .week-moons li.on .wm-n { color: var(--action); }
+:root[data-fx='clear'] .week-moons li.on .moon-lit { fill: var(--action); filter: none; }
+:root[data-fx='clear'] .now-card {
+  border-radius: 16px; color: #fff;
+  background: radial-gradient(80% 90% at 100% 0%, rgb(0 80 255 / 55%), transparent 65%), #232c3e;
+}
+:root[data-fx='clear'][data-mood='high'] .now-card { background: radial-gradient(80% 90% at 100% 0%, rgb(18 163 122 / 55%), transparent 65%), #232c3e; }
+:root[data-fx='clear'][data-mood='low'] .now-card { background: radial-gradient(80% 90% at 100% 0%, rgb(143 155 179 / 45%), transparent 65%), #232c3e; }
+:root[data-fx='clear'] .now-card::after { display: none; }
+:root[data-fx='clear'] .now-card .btn { border-radius: 100px; background: rgb(255 255 255 / 12%); color: #fff; box-shadow: none; }
+:root[data-fx='clear'] .now-card .btn.primary { background: #fff; color: #0043d6; }
+:root[data-fx='clear'] .now-eyebrow { color: #9dc0ff; letter-spacing: 0; }
+:root[data-fx='clear'] .moon-intro { background: var(--bg); }
+:root[data-fx='clear'] .moon-intro span { background: radial-gradient(circle at 40% 60%, #9dc0ff, #0050ff 70%); filter: drop-shadow(0 0 18px rgb(0 80 255 / 40%)); }

@@ -10,9 +10,9 @@
 /* B 함렛 + 나눔스퀘어 네오: 단정한 잡지 */
 :root[data-font='hahm'] { --serif: 'Hahmlet Variable', serif; font-family: 'NanumSquareNeo', 'Apple SD Gothic Neo', sans-serif; }
 /* 산뜻 테마 기본: 나눔스퀘어 네오 하나로, 제목은 굵게 */
-:root[data-fx='clean']:not([data-font]) { --serif: 'NanumSquareNeo', sans-serif; font-family: 'NanumSquareNeo', 'Apple SD Gothic Neo', sans-serif; }
-:root[data-fx='clean']:not([data-font]) body, :root[data-fx='clean']:not([data-font]) button, :root[data-fx='clean']:not([data-font]) input, :root[data-fx='clean']:not([data-font]) select, :root[data-fx='clean']:not([data-font]) textarea { font-family: inherit; }
-:root[data-fx='clean']:not([data-font]) .page-title, :root[data-fx='clean']:not([data-font]) .now-title, :root[data-fx='clean']:not([data-font]) .energy-ap, :root[data-fx='clean']:not([data-font]) .brand { font-family: var(--serif); font-weight: 800; letter-spacing: -0.02em; }
+:root:is([data-fx='clean'], [data-fx='clear']):not([data-font]) { --serif: 'NanumSquareNeo', sans-serif; font-family: 'NanumSquareNeo', 'Apple SD Gothic Neo', sans-serif; }
+:root:is([data-fx='clean'], [data-fx='clear']):not([data-font]) :is(body, button, input, select, textarea) { font-family: inherit; }
+:root:is([data-fx='clean'], [data-fx='clear']):not([data-font]) :is(.page-title, .now-title, .energy-ap, .brand) { font-family: var(--serif); font-weight: 800; letter-spacing: -0.02em; }
 /* C 고운돋움 하나로: 둥글고 포근하게 */
 :root[data-font='dodum'] { --serif: 'Gowun Dodum', sans-serif; font-family: 'Gowun Dodum', 'Apple SD Gothic Neo', sans-serif; }
 :root[data-font] body, :root[data-font] button, :root[data-font] input, :root[data-font] select, :root[data-font] textarea { font-family: inherit; }
