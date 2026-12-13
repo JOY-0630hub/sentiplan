@@ -1,0 +1,18 @@
+/* 글꼴 후보 (시안 비교용, ?font=maru|hahm|dodum). 고른 뒤 하나만 남겨요. */
+@font-face { font-family: 'MaruBuri'; font-weight: 400; font-display: swap; src: url('../node_modules/@kfonts/maruburi/MaruBuri-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'MaruBuri'; font-weight: 700; font-display: swap; src: url('../node_modules/@kfonts/maruburi/MaruBuri-Bold.woff2') format('woff2'); }
+@font-face { font-family: 'NanumSquareNeo'; font-weight: 400; font-display: swap; src: url('../node_modules/nanumsquareneo/woff2/NanumSquareNeoTTF-bRg.woff2') format('woff2'); }
+@font-face { font-family: 'NanumSquareNeo'; font-weight: 700; font-display: swap; src: url('../node_modules/nanumsquareneo/woff2/NanumSquareNeoTTF-cBd.woff2') format('woff2'); }
+@font-face { font-family: 'NanumSquareNeo'; font-weight: 800; font-display: swap; src: url('../node_modules/nanumsquareneo/woff2/NanumSquareNeoTTF-dEb.woff2') format('woff2'); }
+
+/* A 마루 부리 + 고운돋움: 편지처럼 부드럽게 */
+:root[data-font='maru'] { --serif: 'MaruBuri', serif; font-family: 'Gowun Dodum', 'Apple SD Gothic Neo', sans-serif; }
+/* B 함렛 + 나눔스퀘어 네오: 단정한 잡지 */
+:root[data-font='hahm'] { --serif: 'Hahmlet Variable', serif; font-family: 'NanumSquareNeo', 'Apple SD Gothic Neo', sans-serif; }
+/* C 고운돋움 하나로: 둥글고 포근하게 */
+:root[data-font='dodum'] { --serif: 'Gowun Dodum', sans-serif; font-family: 'Gowun Dodum', 'Apple SD Gothic Neo', sans-serif; }
+:root[data-font] body, :root[data-font] button, :root[data-font] input, :root[data-font] select, :root[data-font] textarea { font-family: inherit; }
+:root[data-font] .page-title, :root[data-font] .now-title, :root[data-font] .energy-ap, :root[data-font] .brand,
+:root[data-font] .card > h2:first-child, :root[data-font] .goal-title { font-family: var(--serif); }
+:root[data-font='hahm'] .page-title, :root[data-font='hahm'] .now-title { font-weight: 600; letter-spacing: -0.02em; }
+:root[data-font='dodum'] .page-title, :root[data-font='dodum'] .now-title, :root[data-font='dodum'] .brand { font-weight: 400; }
