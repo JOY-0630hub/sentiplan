@@ -9,6 +9,8 @@ import FriendsPage from './pages/FriendsPage'
 import SettingsPage from './pages/SettingsPage'
 import GoalsPage, { GoalForm } from './pages/GoalsPage'
 import { Icon } from './Icons'
+import { FxDefs } from './Fx'
+import { applyFx, FX_DEFAULT } from './lib/fx'
 
 const TABS = [
   { id: 'today', label: '오늘', icon: 'today', Page: TodayPage },
@@ -27,6 +29,13 @@ export default function App() {
   const [authError, setAuthError] = useState(null)
   const [onboarding, setOnboarding] = useState(false)
   const resetTried = useRef(false)
+  const [fx, setFx] = useState(() => document.documentElement.dataset.fx)
+  const toggleFx = () => {
+    const next = fx === 'off' ? (localStorage.getItem('sentiplan:fx-last') || FX_DEFAULT) : 'off'
+    if (fx !== 'off') localStorage.setItem('sentiplan:fx-last', fx)
+    applyFx(next)
+    setFx(next)
+  }
 
   useEffect(() => {
     if (isDemo) return
@@ -91,8 +100,8 @@ export default function App() {
   }, [uid, notify])
 
   const ctx = useMemo(
-    () => ({ uid, session, profile, setProfile, notify, award, setTab }),
-    [uid, session, profile, notify, award],
+    () => ({ uid, session, profile, setProfile, notify, award, setTab, fx, setFx }),
+    [uid, session, profile, notify, award, fx],
   )
 
   if (authError) {
@@ -121,6 +130,7 @@ export default function App() {
     return (
       <AppContext.Provider value={ctx}>
         <div className="shell">
+          <FxDefs />
           <header className="topbar"><span className="brand">센티플랜</span></header>
           <main className="content stack">
             <section className="card stack">
@@ -144,10 +154,14 @@ export default function App() {
   return (
     <AppContext.Provider value={ctx}>
       <div className="shell">
+        <FxDefs />
         <header className="topbar">
           <span className="brand">센티플랜</span>
           <span className="row">
             {isDemo && <span className="demo-tag">데모 모드</span>}
+            <button className="fx-toggle" aria-pressed={fx !== 'off'} onClick={toggleFx}>
+              <Icon name="brush" size={18} />{fx === 'off' ? '감성 켜기' : '감성 끄기'}
+            </button>
             <button className={`icon-btn${tab === 'settings' ? ' on' : ''}`} aria-label="설정" onClick={() => setTab('settings')}><Icon name="settings" /></button>
           </span>
         </header>

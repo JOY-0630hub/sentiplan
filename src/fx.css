@@ -1,0 +1,134 @@
+/* 감성 효과 층 (DESIGN.md 9장). html[data-fx] 가 off 가 아닐 때만 켜져요.
+   글자는 그대로 두고, 바탕·면·버튼에만 질감을 입혀 읽기 쉬움을 지켜요. */
+
+:root {
+  /* 컨디션별 물감 색 (data-mood). 체크인 전에는 새벽빛 */
+  --w1: #e9b48a; --w2: #e8cf9a; --w3: #b9c4cf;
+  --tex-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.32 0 0 0 0 0.26 0 0 0 0 0.18 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --tex-fiber: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cg fill='none' stroke='%238a7458' stroke-linecap='round'%3E%3Cpath d='M73 308Q54 311 58 328' stroke-opacity='0.28' stroke-width='0.5'/%3E%3Cpath d='M205 147Q197 177 206 188' stroke-opacity='0.12' stroke-width='0.5'/%3E%3Cpath d='M6 85Q-16 80 -31 97' stroke-opacity='0.15' stroke-width='1.0'/%3E%3Cpath d='M20 198Q7 220 2 231' stroke-opacity='0.19' stroke-width='0.8'/%3E%3Cpath d='M288 186Q313 188 313 191' stroke-opacity='0.13' stroke-width='1.0'/%3E%3Cpath d='M185 233Q201 269 225 283' stroke-opacity='0.12' stroke-width='0.9'/%3E%3Cpath d='M31 221Q14 225 -23 229' stroke-opacity='0.14' stroke-width='0.5'/%3E%3Cpath d='M169 163Q159 172 148 170' stroke-opacity='0.14' stroke-width='0.5'/%3E%3Cpath d='M4 110Q4 135 11 141' stroke-opacity='0.26' stroke-width='0.5'/%3E%3Cpath d='M127 53Q92 63 74 57' stroke-opacity='0.15' stroke-width='0.4'/%3E%3Cpath d='M245 109Q240 120 250 136' stroke-opacity='0.18' stroke-width='0.7'/%3E%3Cpath d='M188 92Q188 96 210 98' stroke-opacity='0.16' stroke-width='0.9'/%3E%3Cpath d='M162 227Q182 223 229 240' stroke-opacity='0.17' stroke-width='0.7'/%3E%3Cpath d='M238 112Q281 105 306 113' stroke-opacity='0.26' stroke-width='0.4'/%3E%3Cpath d='M309 243Q291 290 292 310' stroke-opacity='0.18' stroke-width='0.5'/%3E%3Cpath d='M194 159Q202 171 231 179' stroke-opacity='0.18' stroke-width='0.5'/%3E%3Cpath d='M141 232Q140 256 146 287' stroke-opacity='0.14' stroke-width='0.5'/%3E%3Cpath d='M143 35Q129 43 109 79' stroke-opacity='0.17' stroke-width='0.7'/%3E%3Cpath d='M30 310Q35 330 29 367' stroke-opacity='0.14' stroke-width='0.7'/%3E%3Cpath d='M238 207Q246 223 232 224' stroke-opacity='0.27' stroke-width='1.0'/%3E%3Cpath d='M72 95Q45 109 25 98' stroke-opacity='0.25' stroke-width='0.7'/%3E%3Cpath d='M200 306Q227 321 235 353' stroke-opacity='0.17' stroke-width='1.0'/%3E%3Cpath d='M271 100Q275 121 260 131' stroke-opacity='0.27' stroke-width='0.8'/%3E%3Cpath d='M263 194Q267 212 271 229' stroke-opacity='0.25' stroke-width='0.6'/%3E%3Cpath d='M22 235Q15 259 30 266' stroke-opacity='0.15' stroke-width='0.6'/%3E%3Cpath d='M257 161Q240 163 227 172' stroke-opacity='0.27' stroke-width='0.9'/%3E%3Cpath d='M239 80Q239 105 221 138' stroke-opacity='0.24' stroke-width='0.9'/%3E%3Cpath d='M124 210Q107 218 66 211' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Cpath d='M219 28Q211 48 181 45' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Cpath d='M277 209Q306 221 311 213' stroke-opacity='0.22' stroke-width='0.6'/%3E%3Cpath d='M265 261Q251 282 248 314' stroke-opacity='0.16' stroke-width='0.6'/%3E%3Cpath d='M166 36Q170 54 192 86' stroke-opacity='0.17' stroke-width='0.7'/%3E%3Cpath d='M250 32Q250 51 268 55' stroke-opacity='0.12' stroke-width='0.4'/%3E%3Cpath d='M178 236Q167 276 167 295' stroke-opacity='0.23' stroke-width='0.7'/%3E%3Cpath d='M180 300Q136 302 112 315' stroke-opacity='0.17' stroke-width='0.5'/%3E%3Cpath d='M244 19Q239 48 227 81' stroke-opacity='0.27' stroke-width='0.7'/%3E%3Cpath d='M287 295Q260 293 233 298' stroke-opacity='0.25' stroke-width='0.7'/%3E%3Cpath d='M99 218Q128 226 138 234' stroke-opacity='0.27' stroke-width='0.7'/%3E%3Cpath d='M300 93Q306 116 297 122' stroke-opacity='0.22' stroke-width='0.5'/%3E%3Cpath d='M126 11Q103 20 89 18' stroke-opacity='0.21' stroke-width='0.5'/%3E%3Cpath d='M220 26Q206 52 213 52' stroke-opacity='0.18' stroke-width='0.8'/%3E%3Cpath d='M309 35Q346 43 378 43' stroke-opacity='0.28' stroke-width='0.6'/%3E%3Cpath d='M303 208Q314 215 340 230' stroke-opacity='0.16' stroke-width='0.6'/%3E%3Cpath d='M259 120Q274 129 309 126' stroke-opacity='0.26' stroke-width='0.6'/%3E%3Cpath d='M10 74Q20 86 25 108' stroke-opacity='0.22' stroke-width='0.9'/%3E%3Cpath d='M251 237Q277 249 284 273' stroke-opacity='0.25' stroke-width='0.7'/%3E%3Cpath d='M201 160Q216 189 226 205' stroke-opacity='0.17' stroke-width='0.8'/%3E%3Cpath d='M146 150Q149 160 141 188' stroke-opacity='0.13' stroke-width='0.9'/%3E%3Cpath d='M28 254Q54 265 73 290' stroke-opacity='0.26' stroke-width='0.5'/%3E%3Cpath d='M37 12Q54 42 81 46' stroke-opacity='0.23' stroke-width='0.8'/%3E%3Cpath d='M184 205Q172 220 169 215' stroke-opacity='0.17' stroke-width='0.9'/%3E%3Cpath d='M0 314Q-1 339 -1 337' stroke-opacity='0.23' stroke-width='1.0'/%3E%3Cpath d='M290 136Q307 154 313 147' stroke-opacity='0.22' stroke-width='0.6'/%3E%3Cpath d='M191 210Q174 210 173 236' stroke-opacity='0.11' stroke-width='0.7'/%3E%3Cpath d='M223 72Q205 89 201 104' stroke-opacity='0.21' stroke-width='0.6'/%3E%3Cpath d='M67 222Q98 241 112 252' stroke-opacity='0.26' stroke-width='0.9'/%3E%3Cpath d='M158 229Q139 240 142 259' stroke-opacity='0.19' stroke-width='0.9'/%3E%3Cpath d='M219 291Q191 297 156 297' stroke-opacity='0.18' stroke-width='0.5'/%3E%3Cpath d='M255 195Q257 211 274 213' stroke-opacity='0.21' stroke-width='0.5'/%3E%3Cpath d='M220 180Q237 186 226 212' stroke-opacity='0.14' stroke-width='0.8'/%3E%3Cpath d='M269 295Q244 305 240 321' stroke-opacity='0.25' stroke-width='0.8'/%3E%3Cpath d='M143 192Q150 226 136 234' stroke-opacity='0.14' stroke-width='0.9'/%3E%3Cpath d='M302 194Q310 217 319 235' stroke-opacity='0.21' stroke-width='0.5'/%3E%3Cpath d='M320 88Q342 90 357 115' stroke-opacity='0.16' stroke-width='0.6'/%3E%3Cpath d='M100 156Q109 173 101 182' stroke-opacity='0.27' stroke-width='1.0'/%3E%3Cpath d='M153 150Q127 165 99 171' stroke-opacity='0.22' stroke-width='0.7'/%3E%3Cpath d='M163 128Q173 139 166 170' stroke-opacity='0.12' stroke-width='1.0'/%3E%3Cpath d='M163 223Q143 260 119 271' stroke-opacity='0.21' stroke-width='0.7'/%3E%3Cpath d='M58 51Q26 61 2 70' stroke-opacity='0.22' stroke-width='0.8'/%3E%3Cpath d='M88 292Q79 308 59 328' stroke-opacity='0.23' stroke-width='0.5'/%3E%3C/g%3E%3C/svg%3E");
+  --tex-inkwash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='300'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.007' numOctaves='4' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.42 0 0 0 0 0.38 0 0 0 1.1 -0.45'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+}
+:root[data-mood='high'] { --w1: #a9c39a; --w2: #e9d08a; --w3: #b7cfc4; }
+:root[data-mood='mid']  { --w1: #e6b878; --w2: #eaa98c; --w3: #d9c9a3; }
+:root[data-mood='low']  { --w1: #c3adb6; --w2: #a8bccb; --w3: #d6c2b4; }
+
+/* 효과 켜기·끄기 버튼 */
+.fx-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--card); color: var(--ink); font-size: 0.8rem; font-weight: 600; }
+.fx-toggle svg { flex: none; }
+
+/* ── 공통: 효과가 켜졌을 때 ─────────────────────────────── */
+:root:not([data-fx='off']) .shell { position: relative; isolation: isolate; }
+:root:not([data-fx='off']) .card,
+:root:not([data-fx='off']) .briefing,
+:root:not([data-fx='off']) .now-card,
+:root:not([data-fx='off']) .btn.primary { position: relative; isolation: isolate; background: transparent; border-color: transparent; }
+:root:not([data-fx='off']) .card::before,
+:root:not([data-fx='off']) .briefing::before,
+:root:not([data-fx='off']) .now-card::before,
+:root:not([data-fx='off']) .btn.primary::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+}
+:root:not([data-fx='off']) .tabbar { background: rgb(245 240 230 / 88%); }
+
+/* ── A. 새벽 수채: 종이 결 + 컨디션 색 물감 번짐 ─────────────── */
+:root[data-fx='wash'] body { background: var(--tex-grain), var(--bg); }
+:root[data-fx='wash'] .shell::before {
+  content: ''; position: absolute; z-index: -1; left: -40px; right: -40px; top: -60px; height: 420px; pointer-events: none;
+  background:
+    radial-gradient(30% 34% at 20% 42%, var(--w1) 0 50%, transparent 75%),
+    radial-gradient(30% 30% at 78% 38%, var(--w2) 0 45%, transparent 75%),
+    radial-gradient(26% 26% at 50% 62%, var(--w3) 0 40%, transparent 75%);
+  opacity: 0.8; filter: url(#fx-bloom);
+  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent);
+}
+:root[data-fx='wash'] .card::before,
+:root[data-fx='wash'] .briefing::before {
+  background: rgb(255 252 246 / 86%); border: 1px solid rgb(120 100 80 / 18%); filter: url(#fx-deckle);
+}
+:root[data-fx='wash'] .now-card { color: #fff; }
+:root[data-fx='wash'] .now-card::before {
+  background:
+    radial-gradient(60% 80% at 100% 0%, color-mix(in srgb, var(--w1) 45%, transparent), transparent 70%),
+    var(--tex-grain), #2f2a2e;
+  filter: url(#fx-deckle); border-radius: 18px;
+}
+:root[data-fx='wash'] .now-card.empty { color: var(--ink); }
+:root[data-fx='wash'] .now-card.empty::before { background: var(--tex-grain), color-mix(in srgb, var(--w2) 35%, var(--card)); }
+:root[data-fx='wash'] .btn.primary::before { background: var(--tex-grain), var(--action); filter: url(#fx-deckle); }
+:root[data-fx='wash'] .now-card .btn.primary::before { background: var(--tex-grain), #e0b874; }
+:root[data-fx='wash'] .page-title,
+:root[data-fx='wash'] .now-title,
+:root[data-fx='wash'] .energy-ap { filter: url(#fx-ink); }
+
+/* ── B. 리소 인쇄: 두 가지 잉크, 망점, 살짝 어긋난 인쇄 ─────── */
+:root[data-fx='riso'] { --riso-a: #c4553a; --riso-b: #2f6f73; }
+:root[data-fx='riso'][data-mood='high'] { --riso-b: #3f7a4f; }
+:root[data-fx='riso'][data-mood='low'] { --riso-b: #6a5a8c; }
+:root[data-fx='riso'] body { background: var(--tex-grain), #f3eee4; }
+:root[data-fx='riso'] .page-title,
+:root[data-fx='riso'] .now-title,
+:root[data-fx='riso'] .energy-ap { text-shadow: 2px 1.5px 0 color-mix(in srgb, var(--riso-a) 45%, transparent); }
+:root[data-fx='riso'] .brand { text-shadow: 1.5px 1px 0 color-mix(in srgb, var(--riso-b) 50%, transparent); }
+:root[data-fx='riso'] .card::before,
+:root[data-fx='riso'] .briefing::before { background: var(--tex-grain), #fffaf1; border-radius: 4px; }
+/* 오른쪽 위 모서리에만 망점이 옅게 번져요 */
+:root[data-fx='riso'] .card::after,
+:root[data-fx='riso'] .briefing::after {
+  content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 4px; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--riso-b) 40%, transparent) 1.1px, transparent 1.7px) 0 0 / 7px 7px;
+  -webkit-mask-image: radial-gradient(70% 80% at 100% 0%, #000, transparent 70%);
+  mask-image: radial-gradient(70% 80% at 100% 0%, #000, transparent 70%);
+}
+:root[data-fx='riso'] .card { border-radius: 4px; }
+:root[data-fx='riso'] .now-card { color: #fff; border-radius: 4px; }
+:root[data-fx='riso'] .now-card::before {
+  border-radius: 4px;
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 16%) 1px, transparent 1.7px) 0 0 / 6px 6px,
+    var(--tex-grain),
+    linear-gradient(160deg, var(--riso-b), color-mix(in srgb, var(--riso-b) 55%, #1d1a17));
+  box-shadow: 5px 5px 0 color-mix(in srgb, var(--riso-a) 55%, transparent);
+}
+:root[data-fx='riso'] .now-meta, :root[data-fx='riso'] .now-card .now-meta .diff { color: #e6efe9; }
+:root[data-fx='riso'] .now-eyebrow { color: #ffd2b8; }
+:root[data-fx='riso'] .now-card.empty { color: var(--ink); }
+:root[data-fx='riso'] .now-card.empty::before { background: var(--tex-grain), #ece3d2; box-shadow: none; }
+:root[data-fx='riso'] .btn.primary { border-radius: 4px; }
+:root[data-fx='riso'] .btn.primary::before {
+  background: var(--tex-grain), var(--riso-a);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--riso-b) 45%, transparent);
+}
+:root[data-fx='riso'] .now-card .btn.primary { color: #2b2722; }
+:root[data-fx='riso'] .now-card .btn.primary::before { background: var(--tex-grain), #f4c9a0; box-shadow: 3px 3px 0 rgb(0 0 0 / 25%); }
+:root[data-fx='riso'] .seg.s1, :root[data-fx='riso'] .seg.s2, :root[data-fx='riso'] .seg.s3 { background-image: var(--tex-grain); }
+
+/* ── C. 한지와 먹: 닥종이 결, 찢긴 가장자리, 먹 번짐 ──────────── */
+:root[data-fx='hanji'] body { background: var(--tex-fiber), var(--tex-grain), #f2ecdf; }
+:root[data-fx='hanji'] .card::before,
+:root[data-fx='hanji'] .briefing::before {
+  background: rgb(255 252 244 / 90%); filter: url(#fx-torn);
+  box-shadow: 0 0 0 1px rgb(150 130 100 / 14%);
+}
+:root[data-fx='hanji'] .page-title { position: relative; display: inline-block; filter: url(#fx-ink); }
+:root[data-fx='hanji'] .page-title::after {
+  content: ''; position: absolute; left: -6px; right: -10px; bottom: 2px; height: 0.5em; z-index: -1;
+  background: color-mix(in srgb, var(--w1) 70%, #8a7a68); opacity: 0.45; border-radius: 40% 60% 50% 50%;
+  filter: url(#fx-brush);
+}
+:root[data-fx='hanji'] .now-title, :root[data-fx='hanji'] .energy-ap { filter: url(#fx-ink); }
+:root[data-fx='hanji'] .now-card { color: #fff; }
+:root[data-fx='hanji'] .now-card::before {
+  background: var(--tex-inkwash), var(--tex-grain), #262321; filter: url(#fx-torn); border-radius: 10px;
+}
+:root[data-fx='hanji'] .now-card.empty { color: var(--ink); }
+:root[data-fx='hanji'] .now-card.empty::before { background: var(--tex-fiber), #e9e0cd; }
+:root[data-fx='hanji'] .btn.primary::before {
+  /* 인주 도장: 붉은 잉크에 종이 결이 비치는 느낌 */
+  background: var(--tex-grain), var(--tex-grain), #a8432b; filter: url(#fx-deckle); border-radius: 6px;
+}
+:root[data-fx='hanji'] .now-card .btn.primary::before { background: var(--tex-grain), #dcc08e; }
+
+@media (prefers-reduced-transparency: reduce) {
+  :root:not([data-fx='off']) .card::before, :root:not([data-fx='off']) .briefing::before { background: var(--card); }
+}

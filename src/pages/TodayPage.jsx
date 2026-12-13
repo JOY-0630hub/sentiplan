@@ -8,6 +8,7 @@ import { makeDailyPlan } from '../lib/ai'
 import { aiLevel, LEVELS, selfCheckQuestions, costOf, weekStart } from '../lib/autonomy'
 import { XP } from '../lib/growth'
 import { goalPace, PACE_LABEL } from '../lib/goals'
+import { setMood } from '../lib/fx'
 
 export default function TodayPage() {
   const { uid, profile, notify, award, setTab } = useApp()
@@ -24,6 +25,9 @@ export default function TodayPage() {
     db.listTasks(uid, date).then(setTasks).catch((e) => notify(e.message))
     db.listGoals(uid).then(setGoals).catch(() => setGoals([]))
   }, [uid, date, notify])
+
+  // 감성 효과의 물감 색이 오늘 컨디션을 따라가요
+  useEffect(() => { setMood(checkin?.ap != null ? apLevel(checkin.ap).key : null) }, [checkin?.ap])
 
   if (checkin === undefined) return <p className="muted">불러오는 중…</p>
   const level = aiLevel(profile)
