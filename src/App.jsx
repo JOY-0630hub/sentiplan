@@ -9,7 +9,6 @@ import FriendsPage from './pages/FriendsPage'
 import SettingsPage from './pages/SettingsPage'
 import GoalsPage, { GoalForm } from './pages/GoalsPage'
 import { Icon } from './Icons'
-import { FxDefs } from './Fx'
 import { applyFx, FX_DEFAULT } from './lib/fx'
 
 const TABS = [
@@ -130,7 +129,7 @@ export default function App() {
     return (
       <AppContext.Provider value={ctx}>
         <div className="shell">
-          <FxDefs />
+          <div className="moon-intro" aria-hidden="true"><span /></div>
           <header className="topbar"><span className="brand">센티플랜</span></header>
           <main className="content stack">
             <section className="card stack">
@@ -154,7 +153,7 @@ export default function App() {
   return (
     <AppContext.Provider value={ctx}>
       <div className="shell">
-        <FxDefs />
+        <div className="moon-intro" aria-hidden="true"><span /></div>
         <header className="topbar">
           <span className="brand">센티플랜</span>
           <span className="row">

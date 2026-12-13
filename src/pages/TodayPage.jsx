@@ -9,6 +9,7 @@ import { aiLevel, LEVELS, selfCheckQuestions, costOf, weekStart } from '../lib/a
 import { XP } from '../lib/growth'
 import { goalPace, PACE_LABEL } from '../lib/goals'
 import { setMood } from '../lib/fx'
+import WeekMoons from '../WeekMoons'
 
 export default function TodayPage() {
   const { uid, profile, notify, award, setTab } = useApp()
@@ -551,6 +552,7 @@ function AddTask({ setTasks, goals = [] }) {
 // 오늘 화면 (시안 D: '지금 한 가지' + 에너지 배터리) + AI 아침 브리핑
 //   AI 계획이 있으면 그 순서를, 없으면(자기주도 모드) 난이도 규칙을 따라요.
 function TodayPlan({ date, checkin, tasks, setTasks, goals, onRedo, onReplan }) {
+  const { uid } = useApp()
   const lvl = apLevel(checkin.ap)
   const ai = checkin.plan ?? null
   const isSelf = ai?.author === 'self'
@@ -580,6 +582,7 @@ function TodayPlan({ date, checkin, tasks, setTasks, goals, onRedo, onReplan }) 
 
   return (
     <div className="stack">
+      <WeekMoons uid={uid} todayAp={checkin.ap} />
       <section className="energy" aria-label="오늘의 에너지">
         <div className="row between">
           <p className="small muted">{prettyDate(date)} · {lvl.label}</p>
