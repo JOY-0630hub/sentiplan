@@ -1,0 +1,71 @@
+/* v5 핸드오프 테마: 값은 src/design/tokens.json 과 같아요 (HANDOFF.md 3장).
+   구역은 카드 대신 괘선과 여백으로, 그라데이션·알약·이모지 아이콘·둥근 카드 반복 금지. */
+:root {
+  --paper: #F2ECE1;
+  --ink-c: #1E1B16;
+  --ink-muted: #6B6358;
+  --rule: #D8CFC0;
+  --rule-strong: #BFB4A3;
+  --accent-c: #D9622B;       /* 그래픽 전용: 배터리 칸, 탭 표시, 큰 숫자, 밑줄 */
+  --accent-text: #A9461A;    /* 작은 강조 글자 */
+  --night: #1B1915;
+  --night-text: #EDE6D8;
+  --night-muted: #A39A8B;
+  --night-rule: #3A352D;
+  --night-accent: #E8834F;
+
+  --f-display: 'Hahmlet', 'Gowun Batang', serif;
+  --f-body: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', sans-serif;
+  --f-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --screen-x: 24px;
+  --screen-top: 52px;
+  --section-gap: 22px;
+  --section-pad: 14px;
+  --row-h: 42px;
+  --tabbar-h: 80px;
+  --tabbar-inset: 18px;
+  --r-button: 4px;
+
+  /* 기존 화면이 쓰던 이름을 새 값에 연결 (2~4단계에서 화면별로 다시 짜요) */
+  --bg: var(--paper);
+  --card: transparent;
+  --tint: #E9E1D3;
+  --ink: var(--ink-c);
+  --navy: var(--ink-c);
+  --muted: var(--ink-muted);
+  --line: var(--rule);
+  --action: var(--ink-c);
+  --action-hover: #000;
+  --accent: var(--accent-c);
+  --accent-ink: var(--accent-text);
+  --sky: var(--ink-c);
+  --sky-ink: var(--ink-c);
+  --serif: var(--f-display);
+  --radius: 0px;
+  font-family: var(--f-body);
+  background: var(--paper);
+  color: var(--ink-c);
+}
+body { background: var(--paper); font-family: var(--f-body); }
+button, input, select, textarea { font-family: var(--f-body); }
+.num, .mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+
+/* 화면 틀 */
+.shell { max-width: 430px; padding-bottom: calc(var(--tabbar-h) + 16px); }
+.content { padding: var(--screen-top) var(--screen-x) 0; }
+.demo-tag { position: fixed; top: 8px; right: 8px; z-index: 5; font-family: var(--f-mono); font-size: 10px; color: var(--ink-muted); border: 1px solid var(--rule); border-radius: 2px; padding: 1px 6px; background: var(--paper); }
+
+/* 탭바: 높이 80, 하단 18, 위쪽 1px rule, 5칸. 활성 = ink + 600 + 위 경계 24×2 accent 막대 */
+.tabbar {
+  left: 0; right: 0; bottom: 0; height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); box-sizing: border-box;
+  padding: 0 0 calc(var(--tabbar-inset) + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: 1px solid var(--rule); background: var(--paper); backdrop-filter: none; box-shadow: none; border-radius: 0;
+}
+.tabbar button {
+  position: relative; max-width: none; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: none; border: 0; border-radius: 0; padding: 0; color: var(--ink-muted); font-size: 11px; font-weight: 400;
+}
+.tabbar button.active { color: var(--ink-c); font-weight: 600; background: none; }
+.tabbar button.active::before { content: ''; position: absolute; top: -1px; left: 50%; right: auto; width: 24px; height: 2px; margin-left: -12px; background: var(--accent-c); }
+.tabbar button:focus-visible { outline: 2px solid var(--ink-c); outline-offset: -4px; }

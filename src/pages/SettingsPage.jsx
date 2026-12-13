@@ -6,7 +6,7 @@ import { isDemo } from '../lib/supabase'
 import { LevelPicker } from './GrowthPage'
 
 export default function SettingsPage() {
-  const { uid, profile, setProfile, notify } = useApp()
+  const { uid, profile, setProfile, notify, setTab } = useApp()
   const [nickname, setNickname] = useState(profile.nickname)
 
   async function update(patch) {
@@ -45,6 +45,12 @@ export default function SettingsPage() {
         <h2>AI 도움 단계</h2>
         <p className="small muted">AI에 기대는 만큼 내 판단력은 덜 자라요. 익숙해지면 단계를 올려 AI 도움을 줄여 보세요.</p>
         <LevelPicker />
+      </section>
+
+      <section className="card">
+        <h2>친구</h2>
+        <p className="small muted">오늘의 마음 날씨와 쉼만 나누는 친구 목록이에요.</p>
+        <button className="btn" onClick={() => setTab('friends')}>친구 화면 열기</button>
       </section>
 
       <section className="card">

@@ -13,11 +13,12 @@ import { Icon } from './Icons'
 const TABS = [
   { id: 'today', label: '오늘', icon: 'today', Page: TodayPage },
   { id: 'goals', label: '목표', icon: 'goals', Page: GoalsPage },
-  { id: 'diary', label: '다이어리', icon: 'diary', Page: DiaryPage },
+  { id: 'diary', label: '일기', icon: 'diary', Page: DiaryPage },
   { id: 'growth', label: '성장', icon: 'growth', Page: GrowthPage },
-  { id: 'friends', label: '친구', icon: 'friends', Page: FriendsPage },
+  { id: 'settings', label: '설정', icon: 'settings', Page: SettingsPage },
 ]
-const PAGES = { ...Object.fromEntries(TABS.map((t) => [t.id, t.Page])), settings: SettingsPage }
+// 친구는 탭바에서 빠지고 설정 화면에서 들어가요 (핸드오프 7장의 탭 구성)
+const PAGES = { ...Object.fromEntries(TABS.map((t) => [t.id, t.Page])), friends: FriendsPage }
 
 export default function App() {
   const [session, setSession] = useState(isDemo ? { user: { id: 'demo', email: 'demo' } } : undefined)
@@ -144,20 +145,14 @@ export default function App() {
   return (
     <AppContext.Provider value={ctx}>
       <div className="shell">
-        <header className="topbar">
-          <span className="brand">센티플랜</span>
-          <span className="row">
-            {isDemo && <span className="demo-tag">데모 모드</span>}
-            <button className={`icon-btn${tab === 'settings' ? ' on' : ''}`} aria-label="설정" onClick={() => setTab('settings')}><Icon name="settings" /></button>
-          </span>
-        </header>
+        {isDemo && <span className="demo-tag">데모 모드</span>}
         <main className="content">
           <Page />
         </main>
         <nav className="tabbar" aria-label="메뉴">
           {TABS.map((t) => (
-            <button key={t.id} className={t.id === tab ? 'active' : ''} aria-current={t.id === tab ? 'page' : undefined} onClick={() => setTab(t.id)}>
-              <Icon name={t.icon} />
+            <button key={t.id} className={t.id === tab || (tab === 'friends' && t.id === 'settings') ? 'active' : ''} aria-current={t.id === tab ? 'page' : undefined} onClick={() => setTab(t.id)}>
+              <Icon name={t.icon} size={22} />
               {t.label}
             </button>
           ))}
